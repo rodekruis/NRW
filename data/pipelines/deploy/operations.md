@@ -36,6 +36,19 @@ All options are optional. `--environment` defaults to `test`. Without the other 
 
 The script prints the IDs of the submitted Batch jobs.
 
+Mock runs (`--mock 0` or `--mock 1`) keep downloaded forecast fixtures, intermediate
+files, alert archives, and API-mode debug JSON in temporary task-local storage,
+not Blob Storage. Files remain available during retries and are removed when the
+run ends, including on failure. Each run downloads fresh fixtures. Existing mock
+blobs are left untouched.
+
+Mock forecasts, alerts, and exposure layers are still submitted to the environment's
+API. Batch stdout/stderr and Application Insights logs remain available for
+debugging; failed mock submissions no longer leave debug JSON in Blob Storage.
+The task's system temporary directory must be writable and outside the blobfuse
+cache mount. If it is inside `DATA_CACHE_DIR`, the run fails rather than falling
+back to Blob Storage.
+
 ## Re-running a failed production job
 
 The manual route is not available in production, but the daily timer function can be triggered by hand:

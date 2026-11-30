@@ -3,10 +3,12 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, UTC
 from pathlib import Path
+from tempfile import gettempdir, TemporaryDirectory
 
 import click
 from dotenv import load_dotenv
@@ -267,32 +269,83 @@ def run_forecasts(
                 f" mock alert(s) per country",
             )
 
-        context = ForecastRunContext(
-            hazard_fn=active_fn,
-            hazard_type=hazard_type,
-            issued_at=issued_at,
-            output_mode=output_mode,
-            output_path=output_path,
-            api_client=api_client,
-            local_data=local_data,
-            local_data_date=local_data_date,
-        )
+        with _mock_run_storage(
+            source_target, output_mode, output_path
+        ) as run_output_path:
+            context = ForecastRunContext(
+                hazard_fn=active_fn,
+                hazard_type=hazard_type,
+                issued_at=issued_at,
+                output_mode=output_mode,
+                output_path=run_output_path,
+                api_client=api_client,
+                local_data=local_data,
+                local_data_date=local_data_date,
+            )
 
-        log_info(
+            log_info(
+                logger,
+                LogTag.INFRA,
+                f"Start '{hazard_type}' pipeline for '{', '.join(c.country_code_iso_3 for c in countries)}' (source target: '{source_target}'{', infra-only' if infra_only else ''})",
+            )
+
+            results = _run_countries(context, countries)
+
+            # Countries whose retryable data source failed transiently (e.g. a GloFAS FTP
+            # timeout) can be retried once another country has loaded data into the shared cache.
+            results = _retry_failed_data_countries(context, results)
+
+            _log_failed_countries(results)
+
+            return [error for result in results for error in result.errors]
+
+
+@contextmanager
+def _mock_run_storage(
+    source_target: SourceTarget,
+    output_mode: OutputMode,
+    output_path: str,
+) -> Generator[str, None, None]:
+    if source_target == SourceTarget.LIVE:
+        yield output_path
+        return
+
+    original_cache = os.environ.get("DATA_CACHE_DIR")
+    temporary_base = Path(gettempdir()).resolve()
+    if original_cache and temporary_base.is_relative_to(Path(original_cache).resolve()):
+        message = "Mock temporary storage must be outside DATA_CACHE_DIR."
+        log_error(logger, LogTag.INFRA, message)
+        raise ValueError(message)
+
+    try:
+        temporary_directory = TemporaryDirectory(prefix="nrw-mock-", dir=temporary_base)
+    except OSError as exception:
+        log_error(
             logger,
             LogTag.INFRA,
-            f"Start '{hazard_type}' pipeline for '{', '.join(c.country_code_iso_3 for c in countries)}' (source target: '{source_target}'{', infra-only' if infra_only else ''})",
+            f"Failed to create mock temporary storage: {exception}",
         )
+        raise
 
-        results = _run_countries(context, countries)
-
-        # Countries whose retryable data source failed transiently (e.g. a GloFAS FTP
-        # timeout) can be retried once another country has loaded data into the shared cache.
-        results = _retry_failed_data_countries(context, results)
-
-        _log_failed_countries(results)
-
-        return [error for result in results for error in result.errors]
+    with temporary_directory as cache_path:
+        os.environ["DATA_CACHE_DIR"] = cache_path
+        try:
+            log_info(
+                logger,
+                LogTag.INFRA,
+                f"Mock cache uses temporary storage at '{cache_path}'; "
+                "cached files and API debug output are removed when the run ends.",
+            )
+            yield (
+                str(Path(cache_path) / "pipeline-output")
+                if output_mode == OutputMode.API
+                else output_path
+            )
+        finally:
+            if original_cache is None:
+                os.environ.pop("DATA_CACHE_DIR", None)
+            else:
+                os.environ["DATA_CACHE_DIR"] = original_cache
 
 
 def _run_countries(
