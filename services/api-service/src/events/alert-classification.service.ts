@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { subHours } from 'date-fns';
+import { isAfter, subHours } from 'date-fns';
 
 import { AlertConfigsService } from '@api-service/src/alert-configs/alert-configs.service';
 import { AlertConfigResponseDto } from '@api-service/src/alert-configs/dto/alert-config-response.dto';
@@ -404,8 +404,8 @@ export class AlertClassificationService {
       getForecastIntervalHours(hazardType),
     );
     return (
-      reachesPeakAlertClassAt > windowStart &&
-      reachesPeakAlertClassAt <= windowEnd
+      isAfter(reachesPeakAlertClassAt, windowStart) &&
+      !isAfter(reachesPeakAlertClassAt, windowEnd)
     );
   }
 
