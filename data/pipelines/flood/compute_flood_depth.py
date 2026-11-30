@@ -8,7 +8,6 @@ from shapely.geometry.base import BaseGeometry
 from pipelines.flood.constants import (
     MINIMUM_FLOOD_DEPTH_METRES,
     MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND,
-    MINIMUM_RETURN_PERIOD_YEARS,
     MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
     REGRIDDING_METHOD,
 )
@@ -130,12 +129,11 @@ def compute_flood_depth(
     flood_depth_provider: FloodDepthProvider,
     regridding_method: RegriddingMethod = REGRIDDING_METHOD,
     minimum_flood_depth: float = MINIMUM_FLOOD_DEPTH_METRES,
-    minimum_return_period: float = MINIMUM_RETURN_PERIOD_YEARS,
 ) -> RasterData | None:
     """
     Compute the flood depth inside the boundary of an alert: each pixel takes the return period
-    of the GloFAS cells around it, and its depth is interpolated between the flood maps. Pixels
-    below minimum_return_period stay dry, and depths below minimum_flood_depth are left out.
+    of the GloFAS cells around it, and its depth is interpolated between the flood maps. Depths
+    below minimum_flood_depth are left out.
     Without return periods per cell, the whole area takes the station's return period.
 
     Returns None when even the highest flood map shows no flooding inside the boundary: the
@@ -163,7 +161,6 @@ def compute_flood_depth(
             return_period, flood_depth_provider, clipper
         ),
         available_return_periods=flood_depth_provider.available_return_periods,
-        minimum_return_period=minimum_return_period,
     )
     flood_depth[flood_depth < minimum_flood_depth] = 0.0
 

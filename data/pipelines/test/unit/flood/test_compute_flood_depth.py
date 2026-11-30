@@ -105,7 +105,7 @@ def test_flood_depth_follows_the_return_period_of_each_cell():
     # Act
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
-        cell_return_periods=_make_cell_return_periods(1.1, 5.5),
+        cell_return_periods=_make_cell_return_periods(1.0, 5.5),
         boundary=_WHOLE_MAP,
         flood_depth_provider=provider,
         regridding_method=RegriddingMethod.NEAREST,
@@ -157,7 +157,7 @@ def test_flood_depth_leaves_out_depths_below_the_minimum():
     np.testing.assert_allclose(flood_depth.array[:, 2:], 0.0)
 
 
-def test_flood_depth_is_empty_when_no_cell_reaches_the_minimum_return_period():
+def test_flood_depth_is_empty_when_no_water_reaches_the_minimum_depth():
     # Arrange: the station triggers at 2 years, but both cells in its area are calm
     provider = _make_provider({10: 1.0})
 
@@ -172,36 +172,6 @@ def test_flood_depth_is_empty_when_no_cell_reaches_the_minimum_return_period():
     # Assert
     assert flood_depth is not None
     assert not flood_depth.array.any()
-
-
-def test_flood_depth_follows_the_minimum_return_period():
-    # Arrange: the west cell is at 1.4 years, below the default minimum of 1.5 years
-    provider = _make_provider({10: 1.0})
-    cell_return_periods = _make_cell_return_periods(1.4, 1.0)
-
-    # Act
-    with_default_minimum = compute_flood_depth(
-        time_interval_severities=_make_severities(2.0),
-        cell_return_periods=cell_return_periods,
-        boundary=_WHOLE_MAP,
-        flood_depth_provider=provider,
-        minimum_flood_depth=0.0,
-    )
-    with_lower_minimum = compute_flood_depth(
-        time_interval_severities=_make_severities(2.0),
-        cell_return_periods=cell_return_periods,
-        boundary=_WHOLE_MAP,
-        flood_depth_provider=provider,
-        minimum_flood_depth=0.0,
-        minimum_return_period=1.0,
-    )
-
-    # Assert: 0.4 years above the zero-depth return period, of the 9 years up to the 10-year map
-    assert with_default_minimum is not None
-    assert with_lower_minimum is not None
-    assert not with_default_minimum.array.any()
-    np.testing.assert_allclose(with_lower_minimum.array[:, :2], 0.4 / 9, atol=1e-6)
-    np.testing.assert_allclose(with_lower_minimum.array[:, 2:], 0.0)
 
 
 @pytest.mark.parametrize(

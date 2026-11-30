@@ -10,7 +10,6 @@ from pipelines.flood.compute_flood_depth import (
 from pipelines.flood.constants import (
     FLOOD_DEPTH_GREYSCALE_MAX_METRES,
     MINIMUM_FLOOD_DEPTH_METRES,
-    MINIMUM_RETURN_PERIOD,
 )
 from pipelines.flood.determine_alerts import (
     determine_temporal_extent,
@@ -215,8 +214,8 @@ def calculate_flood_forecasts(
                 log_warning(
                     logger,
                     LogTag.FLOOD_LOGIC,
-                    f"Empty footprint for station {station_code}: no cell reaches {MINIMUM_RETURN_PERIOD} "
-                    f"or {MINIMUM_FLOOD_DEPTH_METRES:g} m. The alert is kept with nobody exposed.",
+                    f"Empty footprint for station {station_code}: no water reaches {MINIMUM_FLOOD_DEPTH_METRES:g} m. "
+                    "The alert is kept with nobody exposed.",
                 )
 
             ### Step 7 - Compute exposure within the flood depth ###

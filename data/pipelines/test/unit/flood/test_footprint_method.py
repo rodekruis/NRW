@@ -11,7 +11,6 @@ from pipelines.flood.footprint_method import (
 from rasterio.transform import from_origin
 
 _MAXIMUM_RETURN_PERIOD = 500.0
-_MINIMUM_RETURN_PERIOD = 1.5
 # Two GloFAS cells of 1 degree next to each other, and a flood map of four 0.5-degree pixels across them.
 _CELL_TRANSFORM = from_origin(0, 1, 1, 1)
 _PIXEL_TRANSFORM = from_origin(0, 1, 0.5, 0.5)
@@ -192,7 +191,7 @@ def test_regrid_rejects_a_south_up_grid():
     ("return_period", "expected_depth"),
     [
         (np.nan, 0.0),
-        (1.2, 0.0),  # below the minimum return period
+        (1.0, 0.0),  # zero depth at 1 year
         (1.5, 0.5 / 9 * 0.9),  # linear scaling of the lowest map
         (5.5, 0.45),
         (10.0, 0.9),
@@ -212,7 +211,6 @@ def test_interpolate_flood_depth(return_period: float, expected_depth: float):
         np.array([[return_period]]),
         load_flood_map,
         available_return_periods=[10, 20, 50],
-        minimum_return_period=_MINIMUM_RETURN_PERIOD,
     )
 
     # Assert
@@ -221,7 +219,7 @@ def test_interpolate_flood_depth(return_period: float, expected_depth: float):
 
 @pytest.mark.parametrize(
     ("return_period", "expected_maps"),
-    [(1.2, []), (5.0, [10]), (15.0, [10, 20]), (30.0, [20, 50]), (9999.0, [20, 50])],
+    [(5.0, [10]), (15.0, [10, 20]), (30.0, [20, 50]), (9999.0, [20, 50])],
 )
 def test_interpolate_flood_depth_loads_only_the_maps_it_interpolates_between(
     return_period: float, expected_maps: list[int]
@@ -235,7 +233,6 @@ def test_interpolate_flood_depth_loads_only_the_maps_it_interpolates_between(
         np.array([[return_period]]),
         load_flood_map,
         available_return_periods=[10, 20, 50],
-        minimum_return_period=_MINIMUM_RETURN_PERIOD,
     )
 
     # Assert
@@ -251,7 +248,6 @@ def test_interpolate_flood_depth_starts_from_zero_where_the_lower_map_is_dry():
         np.array([[12.5]]),
         load_flood_map,
         available_return_periods=[10, 20],
-        minimum_return_period=_MINIMUM_RETURN_PERIOD,
     )
 
     # Assert
@@ -268,5 +264,4 @@ def test_interpolate_flood_depth_rejects_maps_at_the_zero_depth_return_period():
             np.array([[2.0]]),
             load_flood_map,
             available_return_periods=[1],
-            minimum_return_period=_MINIMUM_RETURN_PERIOD,
         )

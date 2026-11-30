@@ -1,7 +1,6 @@
 from pipelines.flood.footprint_method import RegriddingMethod
 
-MINIMUM_RETURN_PERIOD_YEARS = 1.5
-MINIMUM_RETURN_PERIOD = f"{MINIMUM_RETURN_PERIOD_YEARS:g}yr"
+MINIMUM_RETURN_PERIOD = "1.5yr"
 
 # Flood depth greyscale 1..255 maps linearly to 0..this depth; must match the API's flood depth colorization config.
 FLOOD_DEPTH_GREYSCALE_MAX_METRES = 10.0
@@ -30,5 +29,6 @@ MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND = 0.1
 
 REGRIDDING_METHOD = RegriddingMethod.NEAREST
 
-# Shallower water is left out of the footprint and of the exposed population.
+# Shallower water is left out of the footprint and of the exposed population. This also leaves
+# out rivers at their usual level, whose depth is a small fraction of the lowest flood map.
 MINIMUM_FLOOD_DEPTH_METRES = 0.2

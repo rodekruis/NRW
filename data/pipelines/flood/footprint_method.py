@@ -102,14 +102,13 @@ def interpolate_flood_depth(
     return_period: np.ndarray,
     load_flood_map: Callable[[int], np.ndarray],
     available_return_periods: Sequence[int],
-    minimum_return_period: float,
 ) -> np.ndarray:
     """
     Flood depth per pixel, interpolated linearly in return period between the flood maps.
 
     Depth is zero at ZERO_DEPTH_RETURN_PERIOD, so below the lowest map it is a linear scaling of
-    that map. Pixels below minimum_return_period, or without a return period, stay dry. Return
-    periods above the highest map get the depth of the highest map.
+    that map. Pixels without a return period stay dry. Return periods above the highest map get
+    the depth of the highest map.
 
     load_flood_map returns the depth of one flood map on the grid of return_period, with zero
     where it is dry. It is only called for the maps that some pixel lies between.
@@ -122,15 +121,15 @@ def interpolate_flood_depth(
         )
 
     depth = np.zeros(return_period.shape, dtype=np.float32)
-    is_wet = np.isfinite(return_period) & (return_period >= minimum_return_period)
-    if not is_wet.any():
+    has_return_period = np.isfinite(return_period)
+    if not has_return_period.any():
         return depth
 
     highest_return_period = map_return_periods[-1]
     capped_return_period = np.minimum(return_period, highest_return_period)
 
     for lower, upper in pairwise([ZERO_DEPTH_RETURN_PERIOD, *map_return_periods]):
-        in_interval = is_wet & (capped_return_period >= lower)
+        in_interval = has_return_period & (capped_return_period >= lower)
         in_interval &= (
             capped_return_period <= upper
             if upper == highest_return_period
