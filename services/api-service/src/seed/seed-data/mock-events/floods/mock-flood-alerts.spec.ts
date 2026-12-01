@@ -93,7 +93,7 @@ const EXPECTED_CLASSIFICATION_PER_EVENT: Record<
       7: low,
     },
   },
-  G1904: {
+  'Nr. ADDIS ZEMEN': {
     alertClass: high,
     trigger: true,
     alertClassPerDay: { 7: high },
