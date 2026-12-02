@@ -73,6 +73,11 @@ interface TimeIntervalGroup {
   readonly ensembleRunValues: number[];
 }
 
+export interface ExceedanceProbability {
+  readonly probability: number;
+  readonly severityThreshold: number;
+}
+
 export interface AlertClassificationInput {
   readonly countryCodeIso3: string;
   readonly hazardType: HazardType;
@@ -230,7 +235,7 @@ export class AlertClassificationService {
     }
 
     return (
-      ALERT_CLASS_MATRIX[resolvedClasses.severityClass]?.[
+      ALERT_CLASS_MATRIX[resolvedClasses.severityLevel.label]?.[
         resolvedClasses.probabilityClass
       ] ?? null
     );
@@ -252,7 +257,7 @@ export class AlertClassificationService {
     sortedSeverityLevels: ClassLevelDto[];
     sortedProbabilityLevels: ClassLevelDto[];
   }): {
-    severityClass: AlertClassificationLevel;
+    severityLevel: ClassLevelDto;
     probabilityClass: AlertClassificationLevel;
     probability: number;
   } | null {
@@ -270,7 +275,7 @@ export class AlertClassificationService {
       });
       if (probabilityClass) {
         return {
-          severityClass: severityLevel.label,
+          severityLevel,
           probabilityClass,
           probability,
         };
@@ -312,6 +317,7 @@ export class AlertClassificationService {
   // cannot drift from classification semantics: % of runs exceeding the threshold of the
   // severity class that classification resolves to, not the median value itself.
   // Falls back to the median's severity class when no class meets a probability threshold.
+  // Returns the threshold too, as it can be lower than the one the median reaches.
   public computeExceedanceProbability({
     medianValue,
     runValues,
@@ -322,7 +328,7 @@ export class AlertClassificationService {
     runValues: number[];
     severityLevels: ClassLevelDto[];
     probabilityLevels: ClassLevelDto[];
-  }): number | null {
+  }): ExceedanceProbability | null {
     if (runValues.length === 0) {
       return null;
     }
@@ -335,7 +341,10 @@ export class AlertClassificationService {
         this.sortByThresholdDescending(probabilityLevels),
     });
     if (resolvedClasses) {
-      return resolvedClasses.probability;
+      return {
+        probability: resolvedClasses.probability,
+        severityThreshold: resolvedClasses.severityLevel.threshold,
+      };
     }
     const medianSeverityLevel = sortedSeverityLevels.find(
       (level) => medianValue >= level.threshold,
@@ -343,10 +352,13 @@ export class AlertClassificationService {
     if (!medianSeverityLevel) {
       return null;
     }
-    return this.computeProbability({
-      runValues,
+    return {
+      probability: this.computeProbability({
+        runValues,
+        severityThreshold: medianSeverityLevel.threshold,
+      }),
       severityThreshold: medianSeverityLevel.threshold,
-    });
+    };
   }
 
   private computeAlertClass(

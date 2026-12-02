@@ -31,6 +31,8 @@ export class EventFloodsAlertDetailsDto {
   @ApiProperty({ example: 150 })
   public readonly peakValue: number;
 
+  // The severity threshold that the alert class and probabilityOfExceedance refer to, not the return period of the median.
+  // It can be lower than the highest threshold the median reaches, when classification steps down to it
   @ApiProperty({ example: 10, type: Number, nullable: true })
   public readonly returnPeriod: number | null;
 

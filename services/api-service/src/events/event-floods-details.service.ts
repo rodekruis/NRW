@@ -215,7 +215,7 @@ export class EventFloodsDetailsService {
       severity,
       timeIntervalStart: new Date(peakEntry.start),
     });
-    const probabilityOfExceedance =
+    const exceedanceProbability =
       atPeak.medianValue === null
         ? null
         : this.alertClassificationService.computeExceedanceProbability({
@@ -238,8 +238,8 @@ export class EventFloodsDetailsService {
         current: timeSeries[0].median,
         peakDay: peakEntry.start,
         peakValue: peakEntry.median,
-        returnPeriod: atPeak.medianValue,
-        probabilityOfExceedance,
+        returnPeriod: exceedanceProbability?.severityThreshold ?? null,
+        probabilityOfExceedance: exceedanceProbability?.probability ?? null,
       },
       returnPeriodThresholds: this.buildReturnPeriodThresholds({
         stationDetails,

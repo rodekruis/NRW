@@ -146,7 +146,7 @@ describe('GET /events – hazardTypeDetails.floods', () => {
         peakDay: '2026-03-25T00:00:00Z',
         peakValue: 200,
         // 3 of 4 runs >= the resolved severity threshold (5): [10, 6, 6] of [10, 6, 6, 4]
-        returnPeriod: 10,
+        returnPeriod: 5,
         probabilityOfExceedance: 0.75,
       },
       returnPeriodThresholds: [
