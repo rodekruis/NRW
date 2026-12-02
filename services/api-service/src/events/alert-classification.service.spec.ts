@@ -512,3 +512,123 @@ describe('AlertClassificationService with ZMB flood config', () => {
     },
   );
 });
+
+// Uses the real ETH seed config (severity low/medium/high at RP2/RP5/RP10, single probability 0.75).
+describe('AlertClassificationService with ETH flood config', () => {
+  const ethiopiaFloodConfig: Partial<AlertConfigResponseDto> = {
+    hazardType: HazardType.floods,
+    ...FLOOD_CLASSIFICATION_BY_COUNTRY.ETH,
+  };
+
+  let service: AlertClassificationService;
+
+  beforeEach(() => {
+    const alertConfigsService = new AlertConfigsService(null as never);
+    jest
+      .spyOn(alertConfigsService, 'getAlertConfigs')
+      .mockResolvedValue([ethiopiaFloodConfig as AlertConfigResponseDto]);
+    service = new AlertClassificationService(alertConfigsService);
+  });
+
+  function buildEthiopiaClassificationInput({
+    medianValue,
+    runValues,
+  }: {
+    medianValue: number;
+    runValues: number[];
+  }): AlertClassificationInput {
+    return {
+      countryCodeIso3: 'ETH',
+      hazardType: HazardType.floods,
+      issuedAt: new Date('2026-04-01T00:00:00Z'),
+      severity: buildSeverityData({
+        start: new Date('2026-04-03T00:00:00Z'),
+        end: new Date('2026-04-04T00:00:00Z'),
+        medianValue,
+        runValues,
+      }),
+    };
+  }
+
+  it.each([
+    {
+      scenario: 'medium when 80% of runs exceed the medium threshold',
+      medianValue: 6,
+      runValues: [6, 6, 6, 6, 6, 6, 6, 6, 1, 1],
+      expectedAlertClass: AlertClass.medium,
+    },
+    {
+      scenario:
+        'low when the medium threshold is too unlikely but the low threshold is likely enough',
+      medianValue: 6,
+      runValues: [6, 6, 6, 6, 6, 6, 3, 3, 1, 1],
+      expectedAlertClass: AlertClass.low,
+    },
+    {
+      scenario:
+        'low when the high and medium thresholds are too unlikely but the low threshold is likely enough',
+      medianValue: 12,
+      runValues: [12, 12, 12, 12, 12, 12, 3, 3, 1, 1],
+      expectedAlertClass: AlertClass.low,
+    },
+    {
+      scenario: 'null when no severity threshold is likely enough',
+      medianValue: 6,
+      runValues: [6, 6, 6, 6, 6, 6, 1, 1, 1, 1],
+      expectedAlertClass: null,
+    },
+  ])(
+    'should return $scenario',
+    async ({ medianValue, runValues, expectedAlertClass }) => {
+      // Arrange
+      const input = buildEthiopiaClassificationInput({
+        medianValue,
+        runValues,
+      });
+
+      // Act
+      const result = await service.classifyAlert(input);
+
+      // Assert
+      expect(result.alertClass).toBe(expectedAlertClass);
+    },
+  );
+
+  describe('computeExceedanceProbability', () => {
+    it.each([
+      {
+        scenario: 'the medium threshold when that is likely enough',
+        runValues: [6, 6, 6, 6, 6, 6, 6, 6, 1, 1],
+        expectedProbability: 0.8,
+      },
+      {
+        scenario:
+          'the low threshold when only that is likely enough, matching classification',
+        runValues: [6, 6, 6, 6, 6, 6, 3, 3, 1, 1],
+        expectedProbability: 0.8,
+      },
+      {
+        scenario:
+          'the median severity threshold when no threshold is likely enough',
+        runValues: [6, 6, 6, 6, 6, 6, 1, 1, 1, 1],
+        expectedProbability: 0.6,
+      },
+    ])(
+      'should return the probability of exceeding $scenario',
+      ({ runValues, expectedProbability }) => {
+        // Act
+        const probability = service.computeExceedanceProbability({
+          medianValue: 6,
+          runValues,
+          severityLevels:
+            FLOOD_CLASSIFICATION_BY_COUNTRY.ETH.severityClassLevels,
+          probabilityLevels:
+            FLOOD_CLASSIFICATION_BY_COUNTRY.ETH.probabilityClassLevels,
+        });
+
+        // Assert
+        expect(probability).toBe(expectedProbability);
+      },
+    );
+  });
+});
