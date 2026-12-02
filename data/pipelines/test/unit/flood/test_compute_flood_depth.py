@@ -104,7 +104,7 @@ def test_flood_depth_follows_the_return_period_of_each_cell():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
         cell_return_periods=_make_cell_return_periods(1.0, 5.5),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
         minimum_flood_depth=0.0,
     )
@@ -119,14 +119,14 @@ def test_flood_depth_follows_the_return_period_of_each_cell():
 
 
 def test_flood_depth_is_clipped_to_the_boundary():
-    # Arrange: the boundary covers only the two westernmost pixel columns
+    # Arrange: the area covers only the two westernmost pixel columns
     provider = _make_provider({10: 1.0})
 
     # Act
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
         cell_return_periods=_make_cell_return_periods(5.5, 5.5),
-        boundary=box(0, 0, 1, 1),
+        alert_area=box(0, 0, 1, 1),
         flood_depth_provider=provider,
         minimum_flood_depth=0.0,
     )
@@ -146,7 +146,7 @@ def test_flood_depth_leaves_out_depths_below_the_minimum():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(2.0),
         cell_return_periods=_make_cell_return_periods(2.8, 1.9),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
         minimum_flood_depth=0.15,
     )
@@ -165,7 +165,7 @@ def test_flood_depth_is_empty_when_no_water_reaches_the_minimum_depth():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(2.0),
         cell_return_periods=_make_cell_return_periods(1.1, 1.2),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
     )
 
@@ -187,7 +187,7 @@ def test_flood_depth_falls_back_to_the_station_return_period(
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.5),
         cell_return_periods=cell_return_periods,
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
         minimum_flood_depth=0.0,
     )
@@ -205,7 +205,7 @@ def test_flood_depth_is_none_when_the_flood_map_does_not_cover_the_boundary():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(5.0),
         cell_return_periods=_make_cell_return_periods(5.5, 5.5),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
     )
 
@@ -221,7 +221,7 @@ def test_flood_depth_covers_an_area_that_only_a_higher_flood_map_floods():
     flood_depth = compute_flood_depth(
         time_interval_severities=_make_severities(2.0),
         cell_return_periods=_make_cell_return_periods(15.0, 15.0),
-        boundary=_WHOLE_MAP,
+        alert_area=_WHOLE_MAP,
         flood_depth_provider=provider,
     )
 

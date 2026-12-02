@@ -114,17 +114,17 @@ def determine_cell_return_periods(
 def compute_flood_depth(
     time_interval_severities: list[TimeIntervalReturnPeriodSeverity],
     cell_return_periods: RasterData | None,
-    boundary: BaseGeometry,
+    alert_area: BaseGeometry,
     flood_depth_provider: FloodDepthProvider,
     minimum_flood_depth: float = MINIMUM_FLOOD_DEPTH_METRES,
 ) -> RasterData | None:
     """
-    Compute the flood depth inside the boundary of an alert: each pixel takes the return period
+    Compute the flood depth inside the area of an alert: each pixel takes the return period
     of the GloFAS cells around it, and its depth is interpolated between the flood maps. Depths
     below minimum_flood_depth are left out.
     Without return periods per cell, the whole area takes the station's return period.
 
-    Returns None when even the highest flood map shows no flooding inside the boundary: the
+    Returns None when even the highest flood map shows no flooding inside that area: the
     flood maps do not cover the area.
     """
     station_return_period = _resolve_requested_return_period_value(
@@ -133,7 +133,7 @@ def compute_flood_depth(
     highest_flood_map = flood_depth_provider.get_raster(
         max(flood_depth_provider.available_return_periods)
     )
-    clipper = create_raster_geometry_clipper(boundary, highest_flood_map)
+    clipper = create_raster_geometry_clipper(alert_area, highest_flood_map)
     if not has_flooded_cells(clipper.clip(highest_flood_map)):
         return None
 

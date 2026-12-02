@@ -2,10 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 from pipelines.constants import DEFAULT_CRS, POPULATION_NODATA_VALUE
-from pipelines.flood.determine_exposure import (
-    determine_spatial_extent,
-    has_flooded_cells,
-)
+from pipelines.flood.determine_exposure import build_alert_area, has_flooded_cells
 from pipelines.flood.forecast import validate_alert_config_place_codes
 from pipelines.infra.data_types.admin_area_types import (
     AdminArea,
@@ -178,35 +175,23 @@ def test_aggregate_population_exposed_keeps_flooded_area_without_population():
     assert population == {"PC001": 0.0}
 
 
-def test_determine_spatial_extent_filters_to_valid_place_codes():
-    # Arrange
+def test_build_alert_area_joins_the_admin_areas():
+    # Arrange: a second admin area east of the first
     admin_areas = _build_admin_areas()
-
-    # Act
-    boundary, valid_codes = determine_spatial_extent(
-        station_place_codes=["PC001", "INVALID_CODE"],
-        admin_areas=admin_areas,
+    admin_areas.admin_areas["PC002"] = AdminArea(
+        properties=AdminAreaProperties(
+            pcode="PC002", name="East Area", admin_level=1, country_code="PC"
+        ),
+        geometry_type="Polygon",
+        coordinates=[[[2.0, 0.0], [2.0, 2.0], [4.0, 2.0], [4.0, 0.0], [2.0, 0.0]]],
     )
 
-    # Assert
-    assert valid_codes == ["PC001"]
-    assert boundary is not None
-    assert boundary.bounds == (0.0, 0.0, 2.0, 2.0)
-
-
-def test_determine_spatial_extent_returns_early_when_all_place_codes_invalid():
-    # Arrange
-    admin_areas = _build_admin_areas()
-
     # Act
-    boundary, valid_codes = determine_spatial_extent(
-        station_place_codes=["INVALID_1", "INVALID_2"],
-        admin_areas=admin_areas,
-    )
+    alert_area = build_alert_area(["PC001", "PC002"], admin_areas)
 
     # Assert
-    assert boundary is None
-    assert valid_codes == []
+    assert alert_area.bounds == (0.0, 0.0, 4.0, 2.0)
+    assert alert_area.area == 8.0
 
 
 def test_has_flooded_cells_is_true_for_positive_flood_depth():
@@ -239,18 +224,3 @@ def test_has_flooded_cells_is_false_without_positive_flood_depth():
 
     # Assert
     assert result is False
-
-
-def test_determine_spatial_extent_returns_early_when_place_codes_empty():
-    # Arrange
-    admin_areas = _build_admin_areas()
-
-    # Act
-    boundary, valid_codes = determine_spatial_extent(
-        station_place_codes=[],
-        admin_areas=admin_areas,
-    )
-
-    # Assert
-    assert valid_codes == []
-    assert boundary is None

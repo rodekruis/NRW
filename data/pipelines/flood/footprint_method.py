@@ -7,7 +7,8 @@ Flood footprint from a return period per GloFAS cell, in three steps:
 3. return period to depth, interpolated between the flood maps.
 
 Our own implementation of CLIMADA's GloFAS river flood module (rp_comp, regrid and flood_depth in
-climada_petals.hazard.rf_glofas.transform_ops), on plain arrays and grids.
+climada_petals.hazard.rf_glofas.transform_ops), on plain arrays and grids. Importing CLIMADA
+instead would only replace this module, with an adapter to its xarray inputs.
 """
 
 from __future__ import annotations

@@ -16,10 +16,7 @@ from pipelines.flood.determine_alerts import (
     ReturnPeriodThresholds,
     ReturnPeriodThresholdValue,
 )
-from pipelines.flood.determine_exposure import (
-    determine_spatial_extent,
-    has_flooded_cells,
-)
+from pipelines.flood.determine_exposure import build_alert_area, has_flooded_cells
 from pipelines.flood.extract_forecast import (
     build_water_discharge_time_series,
     extract_discharge_glofas_station,
@@ -178,19 +175,16 @@ def calculate_flood_forecasts(
                 )
                 continue
 
-            ### Step 5 - Determine spatial extent - the boundary of the alert's area
-            boundary, place_codes_exposed = determine_spatial_extent(
-                station_place_codes=config.spatial_extent_place_codes,
-                admin_areas=target_admin_areas,
-            )
-
-            if not place_codes_exposed or boundary is None:
+            ### Step 5 - Determine spatial extent - the admin areas of the alert, as one polygon
+            place_codes = config.spatial_extent_place_codes
+            if not place_codes:
                 log_info(
                     logger,
                     LogTag.FLOOD_LOGIC,
-                    f"No place codes for station {station_code}",
+                    f"No alert for station {station_code}: its alert config has no admin areas",
                 )
                 continue
+            alert_area = build_alert_area(place_codes, target_admin_areas)
 
             ### Step 6 - Compute flood depth from the return period per GloFAS cell, on the day the station peaks
             clipped_flood_depth = compute_flood_depth(
@@ -199,7 +193,7 @@ def calculate_flood_forecasts(
                     time_interval_discharges=discharges.get(station_code, []),
                     temporal_extent=temporal_extent,
                 ),
-                boundary=boundary,
+                alert_area=alert_area,
                 flood_depth_provider=flood_depth_provider,
             )
 
@@ -207,7 +201,7 @@ def calculate_flood_forecasts(
                 log_warning(
                     logger,
                     LogTag.FLOOD_LOGIC,
-                    f"No alert for station {station_code}: the flood extent covers none of its admin areas",
+                    f"No alert for station {station_code}: the flood maps do not cover its alert area",
                 )
                 continue
 
@@ -215,7 +209,7 @@ def calculate_flood_forecasts(
                 log_warning(
                     logger,
                     LogTag.FLOOD_LOGIC,
-                    f"No alert for station {station_code}: no water in its area reaches {MINIMUM_FLOOD_DEPTH_METRES:g} m",
+                    f"No alert for station {station_code}: no water in its alert area reaches {MINIMUM_FLOOD_DEPTH_METRES:g} m",
                 )
                 continue
 
@@ -241,7 +235,7 @@ def calculate_flood_forecasts(
 
             ### Step 8 - Aggregate population exposed per place_code ###
             population_exposed = aggregate_population_exposed(
-                population_exposed_raster, place_codes_exposed, target_admin_areas
+                population_exposed_raster, place_codes, target_admin_areas
             )
 
             ### Step 9 - Create alert and submit severity/exposure payloads ###

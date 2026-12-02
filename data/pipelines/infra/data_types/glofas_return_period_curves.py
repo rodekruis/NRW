@@ -30,6 +30,7 @@ class GlofasReturnPeriodCurves:
 
     location: np.ndarray
     scale: np.ndarray
+    # Not used by the footprint yet: kept for the small streams rule that is being explored.
     upstream_area: np.ndarray
     transform: Affine
     crs: str
