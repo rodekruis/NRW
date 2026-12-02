@@ -19,16 +19,17 @@ WATER_DISCHARGE_HIGH_PERCENTILE = 90
 # Version of the return period curves. ECMWF has not published the v5 curves yet.
 GLOFAS_VERSION = "v4"
 
-# Smaller cells do not drive the footprint; their pixels take the nearest cell that does. The
-# flood maps cover rivers from 500 km2 (Dottori et al. 2022, https://doi.org/10.5194/essd-14-1549-2022).
-MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES = 500.0
-# Cells with a flatter curve do not drive either: on such a curve, even no water reads as a flood.
+# Cells with a flatter curve do not drive the footprint: on such a curve, even no water reads as a
+# flood. They take the return period of the nearest cell that does drive.
 # GloFAS uses the same value on the forecast discharge: it only shows a flood signal where the
 # discharge exceeds 0.1 m3/s (https://confluence.ecmwf.int/display/CEMS/GloFAS+Flood+Summary).
 MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND = 0.1
 
-REGRIDDING_METHOD = RegriddingMethod.NEAREST
+# CLIMADA's default: each pixel blends the return periods of the four cells around it.
+REGRIDDING_METHOD = RegriddingMethod.BILINEAR
 
 # Shallower water is left out of the footprint and of the exposed population. This also leaves
-# out rivers at their usual level, whose depth is a small fraction of the lowest flood map.
-MINIMUM_FLOOD_DEPTH_METRES = 0.2
+# out most of the rivers at their usual level, whose depth is a small fraction of the lowest flood
+# map. 0.05 m lies between the 0.02 m of the 510 Philippines trigger study and the 0.2 m of
+# published benchmarks, and comes close to 0.02 m with rivers below 1.5 years left dry.
+MINIMUM_FLOOD_DEPTH_METRES = 0.05

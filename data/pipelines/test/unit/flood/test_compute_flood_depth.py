@@ -23,8 +23,7 @@ from shapely.geometry import box
 
 _FLOOD_MAP_NODATA = 0.0
 _MAXIMUM_RETURN_PERIOD = 500.0
-_LARGE_UPSTREAM_AREA = 1e10
-_SMALL_UPSTREAM_AREA = 1e8
+_UPSTREAM_AREA = 1e10
 # Two GloFAS cells of 1 degree, west and east, under a flood map of 2 x 4 pixels of 0.5 degree.
 _CELL_TRANSFORM = from_origin(0, 1, 1, 1)
 _FLOOD_MAP_TRANSFORM = from_origin(0, 1, 0.5, 0.5)
@@ -77,13 +76,12 @@ def _make_cell_return_periods(west: float, east: float) -> RasterData:
 
 
 def _make_curves(
-    upstream_area: tuple[float, float] = (_LARGE_UPSTREAM_AREA, _LARGE_UPSTREAM_AREA),
     scale: tuple[float, float] = (100.0, 100.0),
 ) -> GlofasReturnPeriodCurves:
     return GlofasReturnPeriodCurves(
         location=np.array([[1000.0, 1000.0]]),
         scale=np.array([scale]),
-        upstream_area=np.array([upstream_area]),
+        upstream_area=np.full((1, 2), _UPSTREAM_AREA),
         transform=_CELL_TRANSFORM,
         crs=DEFAULT_CRS,
     )
@@ -148,6 +146,7 @@ def test_flood_depth_leaves_out_depths_below_the_minimum():
         cell_return_periods=_make_cell_return_periods(2.8, 1.9),
         boundary=_WHOLE_MAP,
         flood_depth_provider=provider,
+        regridding_method=RegriddingMethod.NEAREST,
         minimum_flood_depth=0.15,
     )
 
@@ -246,27 +245,20 @@ def test_cell_return_periods_use_the_curve_of_each_cell():
     np.testing.assert_allclose(cell_return_periods.array, [[2.0, 1.0]], rtol=1e-6)
 
 
-def test_small_streams_and_flat_curves_do_not_drive_the_footprint():
+def test_flat_curves_do_not_drive_the_footprint():
     # Arrange
-    small_stream = _make_curves(
-        upstream_area=(_SMALL_UPSTREAM_AREA, _LARGE_UPSTREAM_AREA)
-    )
     flat_curve = _make_curves(scale=(0.001, 100.0))
     discharge = _make_discharge(1200.0, 1200.0)
 
     # Act
-    without_small_stream = determine_cell_return_periods(
-        discharge, small_stream, _MAXIMUM_RETURN_PERIOD
-    )
-    without_flat_curve = determine_cell_return_periods(
+    cell_return_periods = determine_cell_return_periods(
         discharge, flat_curve, _MAXIMUM_RETURN_PERIOD
     )
 
     # Assert
-    for cell_return_periods in (without_small_stream, without_flat_curve):
-        assert cell_return_periods is not None
-        assert np.isnan(cell_return_periods.array[0, 0])
-        assert np.isfinite(cell_return_periods.array[0, 1])
+    assert cell_return_periods is not None
+    assert np.isnan(cell_return_periods.array[0, 0])
+    assert np.isfinite(cell_return_periods.array[0, 1])
 
 
 def test_cells_without_discharge_do_not_drive_the_footprint():

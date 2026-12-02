@@ -17,7 +17,6 @@ from pipelines.flood.determine_alerts import (
     ReturnPeriodThresholdValue,
 )
 from pipelines.flood.determine_exposure import (
-    aggregate_alert_population_exposed,
     determine_spatial_extent,
     has_flooded_cells,
 )
@@ -37,7 +36,10 @@ from pipelines.infra.data_types.glofas_return_period_curves import (
 )
 from pipelines.infra.data_types.loaded_data_types import AlertConfig, RasterData
 from pipelines.infra.data_types.location_point import LocationPoint
-from pipelines.infra.utils.exposure import compute_population_exposed
+from pipelines.infra.utils.exposure import (
+    aggregate_population_exposed,
+    compute_population_exposed,
+)
 from pipelines.infra.utils.nrw_logger import log_error, log_info, log_warning, LogTag
 from pipelines.infra.utils.raster import (
     get_bounding_box,
@@ -209,14 +211,13 @@ def calculate_flood_forecasts(
                 )
                 continue
 
-            # The station triggers on its own, so the alert stays when its footprint is empty.
             if not has_flooded_cells(clipped_flood_depth):
                 log_warning(
                     logger,
                     LogTag.FLOOD_LOGIC,
-                    f"Empty footprint for station {station_code}: no water reaches {MINIMUM_FLOOD_DEPTH_METRES:g} m. "
-                    "The alert is kept with nobody exposed.",
+                    f"No alert for station {station_code}: no water in its area reaches {MINIMUM_FLOOD_DEPTH_METRES:g} m",
                 )
+                continue
 
             ### Step 7 - Compute exposure within the flood depth ###
             # Load here instead of at the top since this is a costly operation and only needed if there is exposure to compute.
@@ -239,7 +240,7 @@ def calculate_flood_forecasts(
                 continue
 
             ### Step 8 - Aggregate population exposed per place_code ###
-            population_exposed = aggregate_alert_population_exposed(
+            population_exposed = aggregate_population_exposed(
                 population_exposed_raster, place_codes_exposed, target_admin_areas
             )
 

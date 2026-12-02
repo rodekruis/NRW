@@ -6,7 +6,6 @@ from shapely.ops import unary_union
 
 from pipelines.infra.data_types.admin_area_types import AdminAreasSet
 from pipelines.infra.data_types.loaded_data_types import RasterData
-from pipelines.infra.utils.exposure import aggregate_population_exposed
 
 
 def determine_spatial_extent(
@@ -41,18 +40,3 @@ def has_flooded_cells(flood_depth: RasterData) -> bool:
     return bool(
         np.any((flood_depth.array > 0) & (flood_depth.array != flood_depth.nodata))
     )
-
-
-def aggregate_alert_population_exposed(
-    population_exposed_raster: RasterData,
-    place_codes_exposed: list[str],
-    admin_areas: AdminAreasSet,
-) -> dict[str, float]:
-    """
-    Population exposed per place code. With an empty footprint, every place code of the alert
-    gets 0, because an alert needs admin areas.
-    """
-    population_exposed = aggregate_population_exposed(
-        population_exposed_raster, place_codes_exposed, admin_areas
-    )
-    return population_exposed or dict.fromkeys(place_codes_exposed, 0.0)

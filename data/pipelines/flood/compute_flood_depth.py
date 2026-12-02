@@ -8,7 +8,6 @@ from shapely.geometry.base import BaseGeometry
 from pipelines.flood.constants import (
     MINIMUM_FLOOD_DEPTH_METRES,
     MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND,
-    MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
     REGRIDDING_METHOD,
 )
 from pipelines.flood.determine_alerts import TimeIntervalReturnPeriodSeverity
@@ -36,8 +35,6 @@ from pipelines.infra.utils.exposure import (
 from pipelines.infra.utils.nrw_logger import log_warning, LogTag
 
 logger = logging.getLogger(__name__)
-
-_SQUARE_METRES_PER_SQUARE_KILOMETRE = 1_000_000.0
 
 
 class CellReturnPeriodsPerLeadTime:
@@ -78,12 +75,11 @@ def determine_cell_return_periods(
     median_discharge: RasterData | None,
     return_period_curves: GlofasReturnPeriodCurves,
     maximum_return_period: float,
-    minimum_upstream_area: float = MINIMUM_UPSTREAM_AREA_SQUARE_KILOMETRES,
     minimum_gumbel_scale: float = MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND,
 ) -> RasterData | None:
     """
     Return period per GloFAS cell, each on its own Gumbel curve. Cells that do not drive the
-    footprint are NaN: no discharge, no curve, a small stream or a near-flat curve.
+    footprint are NaN: no discharge, no curve or a near-flat curve.
 
     Returns None without a gridded forecast on the grid of the curves, as with the mock forecasts.
     """
@@ -105,13 +101,8 @@ def determine_cell_return_periods(
         maximum_return_period=maximum_return_period,
     )
     with np.errstate(invalid="ignore"):
-        drives_footprint = (
-            np.isfinite(return_periods)
-            & (curves.scale >= minimum_gumbel_scale)
-            & (
-                curves.upstream_area
-                >= minimum_upstream_area * _SQUARE_METRES_PER_SQUARE_KILOMETRE
-            )
+        drives_footprint = np.isfinite(return_periods) & (
+            curves.scale >= minimum_gumbel_scale
         )
 
     return RasterData(
