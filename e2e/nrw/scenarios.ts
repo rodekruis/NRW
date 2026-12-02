@@ -42,9 +42,9 @@ export const singleEvent = {
   viewTime,
   event: {
     eventName: 'Chikwawa',
-    heading: 'Flood - Chikwawa - 24 Sep 2026',
+    heading: 'Flood - Chikwawa - 28 Sep 2026',
     chips: ['High', 'Imminent', 'Trigger reached'],
-    start: 'In 2 days, 24 Sep 2026',
+    start: 'In 6 days, 28 Sep 2026',
     timestamps: 'Event created: 22 Sep 2026, Last updated: 22 Sep 2026',
     advisory: 'Trigger - activate EAP',
     riverDischarge: {
@@ -100,14 +100,14 @@ export const multipleEvents = {
   viewTime,
   // In display order: by start date.
   events: [
-    {
-      eventName: 'Mayanja (83218)',
-      chips: ['High', 'Ongoing', 'Trigger reached'],
-    },
     { eventName: 'Mitano (84267)', chips: ['Low', 'Imminent'] },
     {
       eventName: 'Mpologoma at Budumba (82217)',
       chips: ['Medium', 'Imminent'],
+    },
+    {
+      eventName: 'Mayanja (83218)',
+      chips: ['High', 'Imminent', 'Trigger reached'],
     },
     // High, but beyond the trigger lead time, so it does not trigger.
     { eventName: 'Manafwa at Butaleja (82212)', chips: ['High', 'Imminent'] },
