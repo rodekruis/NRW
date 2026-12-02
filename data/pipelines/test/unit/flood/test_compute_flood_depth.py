@@ -12,7 +12,6 @@ from pipelines.flood.compute_flood_depth import (
     determine_cell_return_periods,
 )
 from pipelines.flood.determine_alerts import TimeIntervalReturnPeriodSeverity
-from pipelines.flood.footprint_method import RegriddingMethod
 from pipelines.infra.data_types.flood_depth_provider import FloodDepthProvider
 from pipelines.infra.data_types.glofas_return_period_curves import (
     GlofasReturnPeriodCurves,
@@ -97,7 +96,8 @@ def _make_discharge(west: float, east: float) -> RasterData:
 
 
 def test_flood_depth_follows_the_return_period_of_each_cell():
-    # Arrange: the west cell is calm, the east cell is at 5.5 years
+    # Arrange: the west cell is calm, the east cell is at 5.5 years; the pixels between their
+    # centres blend them, at 1.0, 2.125, 4.375 and 5.5 years
     provider = _make_provider({10: 1.0, 20: 2.0})
 
     # Act
@@ -106,14 +106,15 @@ def test_flood_depth_follows_the_return_period_of_each_cell():
         cell_return_periods=_make_cell_return_periods(1.0, 5.5),
         boundary=_WHOLE_MAP,
         flood_depth_provider=provider,
-        regridding_method=RegriddingMethod.NEAREST,
         minimum_flood_depth=0.0,
     )
 
-    # Assert
+    # Assert: depth is (return period - 1) / 9 of the 10-year map's 1 m
     assert flood_depth is not None
-    np.testing.assert_allclose(flood_depth.array[:, :2], 0.0)
-    np.testing.assert_allclose(flood_depth.array[:, 2:], 0.5)
+    np.testing.assert_allclose(
+        flood_depth.array[0], [0.0, 0.125, 0.375, 0.5], atol=1e-6
+    )
+    np.testing.assert_allclose(flood_depth.array[1], flood_depth.array[0])
     assert flood_depth.transform == _FLOOD_MAP_TRANSFORM
 
 
@@ -137,7 +138,8 @@ def test_flood_depth_is_clipped_to_the_boundary():
 
 
 def test_flood_depth_leaves_out_depths_below_the_minimum():
-    # Arrange: west at 2.8 years gives 0.2 m, east at 1.9 years gives 0.1 m
+    # Arrange: west at 2.8 years and east at 1.9 years blend to 2.8, 2.575, 2.125 and 1.9 years,
+    # which give 0.2, 0.175, 0.125 and 0.1 m
     provider = _make_provider({10: 1.0})
 
     # Act
@@ -146,14 +148,13 @@ def test_flood_depth_leaves_out_depths_below_the_minimum():
         cell_return_periods=_make_cell_return_periods(2.8, 1.9),
         boundary=_WHOLE_MAP,
         flood_depth_provider=provider,
-        regridding_method=RegriddingMethod.NEAREST,
         minimum_flood_depth=0.15,
     )
 
     # Assert
     assert flood_depth is not None
-    np.testing.assert_allclose(flood_depth.array[:, :2], 0.2, atol=1e-6)
-    np.testing.assert_allclose(flood_depth.array[:, 2:], 0.0)
+    np.testing.assert_allclose(flood_depth.array[0], [0.2, 0.175, 0.0, 0.0], atol=1e-6)
+    np.testing.assert_allclose(flood_depth.array[1], flood_depth.array[0])
 
 
 def test_flood_depth_is_empty_when_no_water_reaches_the_minimum_depth():

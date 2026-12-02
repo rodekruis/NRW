@@ -8,7 +8,6 @@ from shapely.geometry.base import BaseGeometry
 from pipelines.flood.constants import (
     MINIMUM_FLOOD_DEPTH_METRES,
     MINIMUM_GUMBEL_SCALE_CUBIC_METRES_PER_SECOND,
-    REGRIDDING_METHOD,
 )
 from pipelines.flood.determine_alerts import TimeIntervalReturnPeriodSeverity
 from pipelines.flood.determine_exposure import has_flooded_cells
@@ -21,7 +20,6 @@ from pipelines.flood.footprint_method import (
     compute_return_period,
     interpolate_flood_depth,
     regrid_return_period,
-    RegriddingMethod,
 )
 from pipelines.infra.data_types.flood_depth_provider import FloodDepthProvider
 from pipelines.infra.data_types.glofas_return_period_curves import (
@@ -118,7 +116,6 @@ def compute_flood_depth(
     cell_return_periods: RasterData | None,
     boundary: BaseGeometry,
     flood_depth_provider: FloodDepthProvider,
-    regridding_method: RegriddingMethod = REGRIDDING_METHOD,
     minimum_flood_depth: float = MINIMUM_FLOOD_DEPTH_METRES,
 ) -> RasterData | None:
     """
@@ -144,7 +141,6 @@ def compute_flood_depth(
         cell_return_periods=cell_return_periods,
         station_return_period=station_return_period,
         clipper=clipper,
-        regridding_method=regridding_method,
     )
     flood_depth = interpolate_flood_depth(
         return_period=pixel_return_periods,
@@ -167,7 +163,6 @@ def _determine_pixel_return_periods(
     cell_return_periods: RasterData | None,
     station_return_period: float | None,
     clipper: RasterAdminAreaClipper,
-    regridding_method: RegriddingMethod,
 ) -> np.ndarray:
     if cell_return_periods is None or not np.isfinite(cell_return_periods.array).any():
         reason = (
@@ -191,7 +186,6 @@ def _determine_pixel_return_periods(
         source_transform=cell_return_periods.transform,
         target_transform=clipper.cropped_transform,
         target_shape=clipper.mask_array.shape,
-        method=regridding_method,
         target_mask=clipper.mask_array,
     )
 
