@@ -64,6 +64,8 @@ export const drillDown = {
       rowCount: 4,
       firstRow: { name: 'Twic East', exposedPopulation: '122,052' },
     } satisfies ExposedAdminAreaLevel,
+    // A layer that is on by default, as shown in the layer panel.
+    defaultLayerLabel: 'Exposed population',
     drilledInto: {
       name: 'Twic East',
       selectedAreaLabel: 'Twic East County',

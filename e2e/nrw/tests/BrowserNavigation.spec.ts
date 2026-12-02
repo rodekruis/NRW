@@ -4,7 +4,8 @@ import { expect, test, useScenario } from '@nrw-e2e/nrw/fixtures';
 import { drillDown } from '@nrw-e2e/nrw/scenarios';
 
 const { countryCodes } = drillDown;
-const { eventName, initialLevel, drilledInto } = drillDown.event;
+const { eventName, initialLevel, drilledInto, defaultLayerLabel } =
+  drillDown.event;
 
 function getHistoryLength(page: Page): Promise<number> {
   return page.evaluate(() => window.history.length);
@@ -27,7 +28,7 @@ test('back steps through opening an event, drilling down and toggling a layer in
     drilledInto.selectedAreaLabel,
   );
   await layerPanel.open();
-  const layerToggle = layerPanel.layerToggle('Exposed population');
+  const layerToggle = layerPanel.layerToggle(defaultLayerLabel);
   await layerToggle.click();
   await expect(layerToggle).not.toBeChecked();
   // Map moves replace the URL, so only the 3 steps add a history entry.
