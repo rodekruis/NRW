@@ -6,7 +6,7 @@
 - `nrw/scenarios.ts` — named database states (countries, mock scenario, view time) and the expected values specs assert on
 - `nrw/fixtures.ts` — `test` with the `nrwPage` fixture, and `useScenario()`
 - `nrw/pages/NrwPage.ts` — page object: navigation, and composes the components
-- `nrw/pages/components/` — locators and actions per screen region (events panel, event detail, exposed admin areas, map, layer panel)
+- `nrw/pages/components/` — locators and actions per screen region (events panel, event detail, exposed admin areas, map, layer panel, notices)
 - `nrw/helpers/` — API utilities (reset, mock, events, view time) and enums
 - `nrw/tests/` — specs, one per user flow
 
@@ -15,6 +15,10 @@
 ### One spec file per user flow
 
 Name spec files after what the user does (`EventSelection`, `ExposedAdminAreas`), not after a region of the screen or a data scenario. A flow usually changes several regions at once (e.g. drilling down updates the event card, the map and the URL), so a test may assert on any of them.
+
+### Multi-step flows
+
+A test with one action uses `// Arrange`, `// Act`, `// Assert`. A flow with several act/assert rounds uses one `test.step()` per round instead, named after what the user does. Keep one flow per test; never rely on state left by another test.
 
 ### Scenarios
 
