@@ -661,7 +661,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
     },
     {
       eventName: 'ItezhiTezhi',
-      centroid: { latitude: -16.204, longitude: 26.9598 },
+      centroid: { latitude: -16.2042, longitude: 26.9549 },
       stationThresholds: {
         1.5: 814.79,
         2: 1122.82,
@@ -1441,7 +1441,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109011135006',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 100,
+            value: 80,
           },
           {
             placeCode: 'ZM109011135007',
@@ -1453,25 +1453,25 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109011135009',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 129,
+            value: 103,
           },
           {
             placeCode: 'ZM109011135010',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 86,
+            value: 63,
           },
           {
             placeCode: 'ZM109011135011',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 189,
+            value: 145,
           },
           {
             placeCode: 'ZM109011135012',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 110,
+            value: 89,
           },
           {
             placeCode: 'ZM109013137001',
@@ -1543,7 +1543,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109014005001',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 210,
+            value: 207,
           },
           {
             placeCode: 'ZM109014005002',
@@ -1603,7 +1603,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109014005011',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 684,
+            value: 683,
           },
           {
             placeCode: 'ZM109014005012',
@@ -1705,7 +1705,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109011135',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 1202,
+            value: 1068,
           },
           {
             placeCode: 'ZM109013137',
@@ -1717,7 +1717,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109014005',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 5166,
+            value: 5162,
           },
           {
             placeCode: 'ZM105001',
@@ -1771,7 +1771,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109011',
             adminLevel: 2,
             layer: LayerName.exposedPopulation,
-            value: 1202,
+            value: 1068,
           },
           {
             placeCode: 'ZM109013',
@@ -1783,7 +1783,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109014',
             adminLevel: 2,
             layer: LayerName.exposedPopulation,
-            value: 5166,
+            value: 5162,
           },
           {
             placeCode: 'ZM105',
@@ -1795,13 +1795,13 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'ZM109',
             adminLevel: 1,
             layer: LayerName.exposedPopulation,
-            value: 28121,
+            value: 27983,
           },
           {
             placeCode: 'ZM',
             adminLevel: 0,
             layer: LayerName.exposedPopulation,
-            value: 35137,
+            value: 34999,
           },
         ],
         geoFeatures: [

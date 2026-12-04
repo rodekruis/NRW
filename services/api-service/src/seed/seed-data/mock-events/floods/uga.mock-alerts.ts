@@ -14,7 +14,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
   return [
     {
       eventName: 'Mitano (84267)',
-      centroid: { latitude: -0.7038, longitude: 29.8275 },
+      centroid: { latitude: -0.7262, longitude: 29.8354 },
       stationThresholds: {
         1.5: 82.06,
         2: 92.79,
@@ -195,7 +195,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
               xmin: 29.58041801534783,
               ymin: -1.0787666666565912,
               xmax: 30.076251350050498,
-              ymax: -0.33626666665726646,
+              ymax: -0.3745999999905649,
             },
           },
         ],
@@ -203,7 +203,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
     },
     {
       eventName: 'Mpologoma at Budumba (82217)',
-      centroid: { latitude: 0.9869, longitude: 33.5821 },
+      centroid: { latitude: 0.9571, longitude: 33.6227 },
       stationThresholds: {
         1.5: 256.37,
         2: 286.25,
@@ -221,7 +221,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG20300201',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 66,
+            value: 65,
           },
           {
             placeCode: 'UG20300202',
@@ -305,7 +305,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG20380106',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 139,
+            value: 138,
           },
           {
             placeCode: 'UG20430101',
@@ -665,13 +665,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG203002',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 1593,
+            value: 1592,
           },
           {
             placeCode: 'UG203801',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 744,
+            value: 743,
           },
           {
             placeCode: 'UG204301',
@@ -719,13 +719,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG2030',
             adminLevel: 2,
             layer: LayerName.exposedPopulation,
-            value: 1593,
+            value: 1592,
           },
           {
             placeCode: 'UG2038',
             adminLevel: 2,
             layer: LayerName.exposedPopulation,
-            value: 744,
+            value: 743,
           },
           {
             placeCode: 'UG2043',
@@ -761,13 +761,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG2',
             adminLevel: 1,
             layer: LayerName.exposedPopulation,
-            value: 6542,
+            value: 6540,
           },
           {
             placeCode: 'UG',
             adminLevel: 0,
             layer: LayerName.exposedPopulation,
-            value: 6542,
+            value: 6540,
           },
         ],
         geoFeatures: [
@@ -783,10 +783,10 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             layer: LayerName.floodDepth,
             valueGreyscale: UGA_MPOLOGOMA_FLOOD_DEPTH_BASE64,
             extent: {
-              xmin: 32.81958469096004,
-              ymin: 0.30373333334215147,
+              xmin: 32.844584691029084,
+              ymin: 0.30456666667548404,
               xmax: 34.314584695088755,
-              ymax: 1.4812333333410805,
+              ymax: 1.4404000000077843,
             },
           },
         ],
@@ -794,7 +794,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
     },
     {
       eventName: 'Mayanja (83218)',
-      centroid: { latitude: 0.7684, longitude: 32.08 },
+      centroid: { latitude: 0.8356, longitude: 32.0493 },
       stationThresholds: {
         1.5: 64.18,
         2: 74.36,
@@ -1070,13 +1070,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG10260101',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 584,
+            value: 576,
           },
           {
             placeCode: 'UG10260102',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 937,
+            value: 927,
           },
           {
             placeCode: 'UG10260103',
@@ -1088,13 +1088,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG10260105',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 189,
+            value: 187,
           },
           {
             placeCode: 'UG10260106',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 2046,
+            value: 2017,
           },
           {
             placeCode: 'UG10260107',
@@ -1148,7 +1148,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG10260201',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 340,
+            value: 328,
           },
           {
             placeCode: 'UG10260202',
@@ -1178,13 +1178,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG10260502',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 148,
+            value: 135,
           },
           {
             placeCode: 'UG10260503',
             adminLevel: 4,
             layer: LayerName.exposedPopulation,
-            value: 190,
+            value: 178,
           },
           {
             placeCode: 'UG10260601',
@@ -1250,13 +1250,13 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG102601',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 4835,
+            value: 4786,
           },
           {
             placeCode: 'UG102602',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 1744,
+            value: 1732,
           },
           {
             placeCode: 'UG102603',
@@ -1274,7 +1274,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG102605',
             adminLevel: 3,
             layer: LayerName.exposedPopulation,
-            value: 338,
+            value: 313,
           },
           {
             placeCode: 'UG102606',
@@ -1310,19 +1310,19 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             placeCode: 'UG1026',
             adminLevel: 2,
             layer: LayerName.exposedPopulation,
-            value: 7248,
+            value: 7162,
           },
           {
             placeCode: 'UG1',
             adminLevel: 1,
             layer: LayerName.exposedPopulation,
-            value: 8915,
+            value: 8829,
           },
           {
             placeCode: 'UG',
             adminLevel: 0,
             layer: LayerName.exposedPopulation,
-            value: 8915,
+            value: 8829,
           },
         ],
         geoFeatures: [
@@ -1349,7 +1349,7 @@ export function buildUgandaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             valueGreyscale: UGA_MAYANJA_FLOOD_DEPTH_BASE64,
             extent: {
               xmin: 31.292084686741575,
-              ymin: -0.15293333332409986,
+              ymin: -0.037933333324204455,
               xmax: 32.68708469059412,
               ymax: 1.4670666666744268,
             },
