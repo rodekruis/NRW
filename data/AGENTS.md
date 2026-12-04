@@ -32,6 +32,7 @@ Keep the two execution paths distinct:
 - `pipelines/infra/` owns all infrastructure concerns: data loading/cleanup, configuration, submission, resource lifecycle
 - `pipelines/<hazard-type>/forecast.py` contains only hazard-specific logic (data science, alert determination, exposure calculation)
 - Try to stay away from changing `forecast.py` or other hazard-logic files, when working on generic/infra changes, unless the alternative is much worse.
+- Mock-run storage is scoped by `run_forecasts.py`: cache writes and API-mode debug output must stay in the run's temporary workspace, outside the persistent cache. Keep this workspace alive through country retries; explicit local-mode output is retained.
 
 ## Testing
 

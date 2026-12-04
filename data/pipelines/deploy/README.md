@@ -84,7 +84,8 @@ Test and staging share their Batch, storage, Key Vault and Application Insights 
 - The task gets its environment variables from the Function App settings (`TASK_ENVIRONMENT_VARIABLES` in [batch_client.py](function/batch_client.py)). Secrets are Key Vault references in those settings; other settings are plain values. All these values, including secrets, are readable by anyone with access to the Batch account.
 - The pipeline only talks to the NRW API; it has no direct database access.
 - The pool scales up from 0 nodes when a task is queued (max 2 nodes) and pre-pulls the image, so tasks start quickly.
-- `DATA_CACHE_DIR` is a blobfuse mount of the `nrw-data-cache` blob container, so downloads and intermediate files are kept between runs.
+- For live runs, `DATA_CACHE_DIR` is a blobfuse mount of the `nrw-data-cache` blob container, so downloads and intermediate files are kept between runs.
+- Mock runs temporarily replace `DATA_CACHE_DIR` with a unique task-local temporary directory outside the mount. GloFAS mock downloads, country slices, alert archives, tropical-cyclone fixtures, and API-mode debug JSON stay local and are removed at the end of the run, including on errors. They remain available throughout country retries. Fixtures are downloaded afresh for each mock run. Mock API submissions and operational logs are unchanged.
 - A failed task is not retried by Batch. Retries happen inside the pipeline, e.g. for downloads and for countries that failed to load their data.
 - A task is stopped after 10 hours.
 - Before submitting a job, the scheduler creates a `job-<lowercase-job-id>` output container in the account identified by `BATCH_TASK_LOGS_STORAGE_ACCOUNT_URL` (the Blob service endpoint, ending in `/`). On completion, Batch uploads `stdout.txt` and `stderr.txt` under `<task-id>/$TaskLog/`. Names that are not valid container names use the [Batch File Conventions](https://learn.microsoft.com/en-us/dotnet/api/overview/azure/microsoft.azure.batch.conventions.files-readme#conventions) hash form.
@@ -92,14 +93,13 @@ Test and staging share their Batch, storage, Key Vault and Application Insights 
 
 ### Blob storage retention
 
-The pipeline writes to these prefixes under `DATA_CACHE_DIR` (see `pipelines/infra/utils/storage_helpers.py`). Retention is set by lifecycle rules on the storage account in `NRW-infra`.
+Live runs write to these prefixes under `DATA_CACHE_DIR` (see `pipelines/infra/utils/storage_helpers.py`). Retention is set by lifecycle rules on the storage account in `NRW-infra`. Mock runs do not write cached files or API-mode debug JSON to this container; existing mock blobs are not deleted by this change.
 
 | Prefix                                        | Content                                  | Retention |
 | --------------------------------------------- | ---------------------------------------- | --------- |
 | `glofas/raw/{forecast_date}/`                 | Global GloFAS downloads                  | 30 days   |
 | `glofas/country_split/{forecast_date}/`       | Country-split GloFAS data                | No limit  |
 | `glofas/country_split_alert/{forecast_date}/` | Country-split data that triggered alerts | No limit  |
-| `glofas/country_mock_data/{country}/`         | Mock GloFAS data for `--mock` runs       | No limit  |
 | `task-logs/{hazard_type}/{job_id}/`           | Legacy Batch task stdout/stderr          | 90 days   |
 
 A daily set of global GloFAS downloads is about 50 files of about 600 MB each (about 30 GB). The pipeline loads one file at a time, so it needs about 0.6–1 GB of working memory for them.

@@ -44,6 +44,17 @@ uv run pipeline --config pipelines/infra/configs/floods.yaml --country ETH --moc
 > `--mock` values greater than `1` require `--infra-only`, because the mock forecast
 > path only has seed discharge data for the no-alert (`0`) and alert (`1`) cases.
 
+Mock runs use a unique temporary cache outside `DATA_CACHE_DIR`, including GloFAS
+downloads, country slices, alert archives, and tropical-cyclone fixtures. Files
+remain available for country retries and are removed when the run ends, including
+on errors. Fixtures are downloaded afresh for each run; live caching is unchanged.
+
+In API mode, mock debug JSON is also temporary, even when submission fails.
+`--output-path` is ignored for mock API-mode debug files. API results and operational
+logs are unchanged. To retain mock forecast JSON locally, use `--output-mode local`
+and optionally `--output-path`. The system temporary directory must be writable and
+outside `DATA_CACHE_DIR`; otherwise the mock run fails instead of using the cache.
+
 ### Using local data for debugging
 
 The `--local-data` flag lets you re-run the pipeline using locally cached GloFAS
