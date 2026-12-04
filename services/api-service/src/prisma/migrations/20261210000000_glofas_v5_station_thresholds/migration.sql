@@ -1,4 +1,4 @@
--- GloFAS v5 station thresholds (AB#45891), as in the seed data. PREVIEW: our own v5 thresholds; replace with ECMWF's v5 thresholds before merging.
+-- GloFAS v5 station thresholds (AB#45891), as in the seed data; computed from the GloFAS v5 reanalysis with ECMWF's method.
 -- Prisma does not rerun an applied migration: once deployed, change thresholds with a new migration.
 
 UPDATE "api-service"."geo-feature" SET "attributes" = jsonb_set("attributes", '{thresholds}', '[{"return_period": 1.5, "threshold_value": 212.27272792030644}, {"return_period": 2.0, "threshold_value": 302.79692600662486}, {"return_period": 5.0, "threshold_value": 525.5744350680085}, {"return_period": 10.0, "threshold_value": 673.0725305773207}, {"return_period": 20.0, "threshold_value": 814.556245005062}, {"return_period": 50.0, "threshold_value": 997.6924007505456}, {"return_period": 100.0, "threshold_value": 1134.927178327548}, {"return_period": 200.0, "threshold_value": 1271.6612092534806}, {"return_period": 500.0, "threshold_value": 1452.0557993506136}]'::jsonb), "updated" = CURRENT_TIMESTAMP

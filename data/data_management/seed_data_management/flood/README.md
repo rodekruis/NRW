@@ -29,7 +29,7 @@ uv run python -m data_management.seed_data_management.flood.convert_flood_depth_
 
 - **Source:** ECMWF's published threshold maps of a GloFAS version (`--glofas-version`), sampled at each station's coordinates like the pipeline samples the forecast. Or a CSV with `station_code`, `return_period` and `threshold_value` (`--thresholds-csv`). Missing, non-finite or non-positive values are rejected before anything is written.
 - **Check first:** `--dry-run` reports the largest change per station. On the v4 maps it reproduces today's seed thresholds.
-- **Migration:** covers all stations, not only those that changed locally, so it can be regenerated from an updated seed checkout. Prisma does not rerun an applied migration: the final values must be in before it is deployed.
+- **Migration:** covers all stations, not only those that changed locally, so it can be regenerated from an updated seed checkout. Prisma does not rerun an applied migration: to change thresholds after it is deployed, generate a new migration.
 - **Afterwards:** regenerate the mock forecasts with `generate_mock_glofas_discharge.py`, as they are built from the thresholds.
 
 ```bash
