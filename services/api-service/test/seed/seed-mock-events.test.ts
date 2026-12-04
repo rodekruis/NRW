@@ -158,8 +158,7 @@ describe('POST /mock', () => {
         (lastEntry.high - lastEntry.low) / lastEntry.median,
       ).toBeGreaterThan((firstEntry.high - firstEntry.low) / firstEntry.median);
       expect(alertDetails.peakValue).toBe(Math.max(...medians));
-      // MWI's single severity threshold, which the alert refers to, not the median's return period (20)
-      expect(alertDetails.returnPeriod).toBe(5);
+      expect(alertDetails.returnPeriod).toBe(20);
     });
 
     it('should return 400 for unsupported country', async () => {

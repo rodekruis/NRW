@@ -389,7 +389,7 @@ describe('EventFloodsDetailsService', () => {
 
       // Assert
       expect(details?.alertDetails.peakDay).toBe('2026-03-25T00:00:00Z');
-      expect(details?.alertDetails.returnPeriod).toBe(2);
+      expect(details?.alertDetails.returnPeriod).toBe(3);
       expect(details?.alertDetails.probabilityOfExceedance).toBe(1);
     });
 
@@ -458,80 +458,6 @@ describe('EventFloodsDetailsService', () => {
       // Assert
       // Median 10 resolves to 'high' (threshold 5): 2 of 4 runs >= 5.
       expect(details?.alertDetails.probabilityOfExceedance).toBe(0.5);
-      expect(details?.alertDetails.returnPeriod).toBe(5);
-    });
-
-    it('should compute probability against the lower severity-class threshold that classification steps down to', async () => {
-      // Arrange
-      const event = buildEvent();
-      const timeInterval = {
-        start: '2026-03-25T00:00:00Z',
-        end: '2026-03-25T23:59:59Z',
-      };
-      repository.getGeoFeatureExposureForLatestAlerts.mockResolvedValue(
-        new Map([
-          [
-            event.id,
-            {
-              geoFeatures: [
-                {
-                  geoFeatureId: 'G1',
-                  attributes: {
-                    waterDischarge: [
-                      { ...timeInterval, median: 100, low: 80, high: 120 },
-                    ],
-                  },
-                },
-              ],
-              severity: [
-                {
-                  timeInterval,
-                  ensembleMemberType: EnsembleMemberType.median,
-                  severityValue: 10,
-                },
-                ...[11, 6, 4, 2].map((severityValue) => ({
-                  timeInterval,
-                  ensembleMemberType: EnsembleMemberType.run,
-                  severityValue,
-                })),
-              ],
-            },
-          ],
-        ]),
-      );
-      alertConfigsService.getAlertConfigs.mockResolvedValue([
-        {
-          id: 1,
-          created: new Date(),
-          updated: new Date(),
-          countryCodeIso3: 'ETH',
-          hazardType: HazardType.floods,
-          spatialExtentName: 'G1',
-          spatialExtentPlaceCodes: [],
-          temporalExtents: [],
-          severityClassLevels: [
-            { label: AlertClassificationLevel.low, threshold: 2 },
-            { label: AlertClassificationLevel.high, threshold: 5 },
-          ],
-          probabilityClassLevels: [
-            {
-              label: AlertClassificationLevel.singleThreshold,
-              threshold: 0.75,
-            },
-          ],
-          triggerAlertClass: null,
-          triggerLeadTimeDuration: null,
-        },
-      ]);
-
-      // Act
-      const floodsContext = await service.buildContext([event]);
-      const details = service.buildDetails({ event, floodsContext });
-
-      // Assert
-      // 2 of 4 runs >= 5 is below 0.75, so it steps down to 'low' (threshold 2): 4 of 4 runs >= 2.
-      expect(details?.alertDetails.probabilityOfExceedance).toBe(1);
-      expect(details?.alertDetails.returnPeriod).toBe(2);
     });
 
     it('should log an error and return empty returnPeriodThresholds when static station details are missing', async () => {

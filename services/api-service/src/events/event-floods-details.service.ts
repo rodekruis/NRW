@@ -25,12 +25,7 @@ import {
 export interface FloodsDetailsContext {
   readonly stationAlertDataByEventId: Map<number, LatestAlertGeoFeatureData>;
   readonly stationStaticDataByKey: Map<string, GloFasStationDetails>;
-  readonly classLevelsByKey: Map<string, ClassLevels>;
-}
-
-interface ClassLevels {
-  readonly severityLevels: ClassLevelDto[];
-  readonly probabilityLevels: ClassLevelDto[];
+  readonly severityLevelsByKey: Map<string, ClassLevelDto[]>;
 }
 
 function stationKey({
@@ -43,7 +38,7 @@ function stationKey({
   return `${countryCodeIso3}::${referenceId}`;
 }
 
-function classLevelsKey({
+function severityLevelsKey({
   countryCodeIso3,
   hazardType,
 }: {
@@ -74,14 +69,14 @@ export class EventFloodsDetailsService {
       events: floodEvents,
       geoFeatureDataByEventId,
     });
-    const classLevelsByKey = await this.fetchClassLevels({
+    const severityLevelsByKey = await this.fetchSeverityLevels({
       events: floodEvents,
       geoFeatureDataByEventId,
     });
     return {
       stationAlertDataByEventId: geoFeatureDataByEventId,
       stationStaticDataByKey: stationDetailsByKey,
-      classLevelsByKey,
+      severityLevelsByKey,
     };
   }
 
@@ -98,12 +93,13 @@ export class EventFloodsDetailsService {
     if (!data || !geoFeature) {
       return null;
     }
-    const classLevels = floodsContext.classLevelsByKey.get(
-      classLevelsKey({
-        countryCodeIso3: event.countryCodeIso3,
-        hazardType: event.hazardType,
-      }),
-    ) ?? { severityLevels: [], probabilityLevels: [] };
+    const severityLevels =
+      floodsContext.severityLevelsByKey.get(
+        severityLevelsKey({
+          countryCodeIso3: event.countryCodeIso3,
+          hazardType: event.hazardType,
+        }),
+      ) ?? [];
     return this.mapStationToDetails({
       geoFeature,
       severity: data.severity,
@@ -113,7 +109,7 @@ export class EventFloodsDetailsService {
           referenceId: geoFeature.geoFeatureId,
         }),
       ),
-      classLevels,
+      severityLevels,
     });
   }
 
@@ -149,21 +145,21 @@ export class EventFloodsDetailsService {
     return this.eventsRepository.getGloFasStationDetails(references);
   }
 
-  private async fetchClassLevels({
+  private async fetchSeverityLevels({
     events,
     geoFeatureDataByEventId,
   }: {
     events: Event[];
     geoFeatureDataByEventId: Map<number, LatestAlertGeoFeatureData>;
-  }): Promise<Map<string, ClassLevels>> {
-    const result = new Map<string, ClassLevels>();
+  }): Promise<Map<string, ClassLevelDto[]>> {
+    const result = new Map<string, ClassLevelDto[]>();
     const seen = new Set<string>();
     for (const event of events) {
       const data = geoFeatureDataByEventId.get(event.id);
       if (!data || data.geoFeatures.length === 0) {
         continue;
       }
-      const key = classLevelsKey({
+      const key = severityLevelsKey({
         countryCodeIso3: event.countryCodeIso3,
         hazardType: event.hazardType,
       });
@@ -176,10 +172,7 @@ export class EventFloodsDetailsService {
         hazardType: event.hazardType,
       });
       if (configs[0]) {
-        result.set(key, {
-          severityLevels: configs[0].severityClassLevels,
-          probabilityLevels: configs[0].probabilityClassLevels,
-        });
+        result.set(key, configs[0].severityClassLevels);
       }
     }
     return result;
@@ -189,12 +182,12 @@ export class EventFloodsDetailsService {
     geoFeature,
     severity,
     stationDetails,
-    classLevels,
+    severityLevels,
   }: {
     geoFeature: LatestAlertGeoFeatureRecord;
     severity: LatestAlertSeverityRecord[];
     stationDetails: GloFasStationDetails | undefined;
-    classLevels: ClassLevels;
+    severityLevels: ClassLevelDto[];
   }): EventFloodsDetailsDto | null {
     const attributes = geoFeature.attributes as Record<string, unknown>;
     const waterDischarge = attributes.waterDischarge as
@@ -215,14 +208,13 @@ export class EventFloodsDetailsService {
       severity,
       timeIntervalStart: new Date(peakEntry.start),
     });
-    const exceedanceProbability =
+    const probabilityOfExceedance =
       atPeak.medianValue === null
         ? null
         : this.alertClassificationService.computeExceedanceProbability({
             medianValue: atPeak.medianValue,
             runValues: atPeak.runValues,
-            severityLevels: classLevels.severityLevels,
-            probabilityLevels: classLevels.probabilityLevels,
+            severityLevels,
           });
     if (!stationDetails) {
       this.logger.error(
@@ -238,12 +230,12 @@ export class EventFloodsDetailsService {
         current: timeSeries[0].median,
         peakDay: peakEntry.start,
         peakValue: peakEntry.median,
-        returnPeriod: exceedanceProbability?.severityThreshold ?? null,
-        probabilityOfExceedance: exceedanceProbability?.probability ?? null,
+        returnPeriod: atPeak.medianValue,
+        probabilityOfExceedance,
       },
       returnPeriodThresholds: this.buildReturnPeriodThresholds({
         stationDetails,
-        severityLevels: classLevels.severityLevels,
+        severityLevels,
         peakReturnPeriod: atPeak.medianValue,
       }),
     };

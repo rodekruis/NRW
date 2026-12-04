@@ -593,48 +593,4 @@ describe('AlertClassificationService with ETH flood config', () => {
       expect(result.alertClass).toBe(expectedAlertClass);
     },
   );
-
-  describe('computeExceedanceProbability', () => {
-    it.each([
-      {
-        scenario: 'the medium threshold when that is likely enough',
-        runValues: [6, 6, 6, 6, 6, 6, 6, 6, 1, 1],
-        expectedProbability: 0.8,
-        expectedSeverityThreshold: 5,
-      },
-      {
-        scenario:
-          'the low threshold when only that is likely enough, matching classification',
-        runValues: [6, 6, 6, 6, 6, 6, 3, 3, 1, 1],
-        expectedProbability: 0.8,
-        expectedSeverityThreshold: 2,
-      },
-      {
-        scenario:
-          'the median severity threshold when no threshold is likely enough',
-        runValues: [6, 6, 6, 6, 6, 6, 1, 1, 1, 1],
-        expectedProbability: 0.6,
-        expectedSeverityThreshold: 5,
-      },
-    ])(
-      'should return the probability of exceeding $scenario',
-      ({ runValues, expectedProbability, expectedSeverityThreshold }) => {
-        // Act
-        const exceedanceProbability = service.computeExceedanceProbability({
-          medianValue: 6,
-          runValues,
-          severityLevels:
-            FLOOD_CLASSIFICATION_BY_COUNTRY.ETH.severityClassLevels,
-          probabilityLevels:
-            FLOOD_CLASSIFICATION_BY_COUNTRY.ETH.probabilityClassLevels,
-        });
-
-        // Assert
-        expect(exceedanceProbability).toEqual({
-          probability: expectedProbability,
-          severityThreshold: expectedSeverityThreshold,
-        });
-      },
-    );
-  });
 });

@@ -73,11 +73,6 @@ interface TimeIntervalGroup {
   readonly ensembleRunValues: number[];
 }
 
-export interface ExceedanceProbability {
-  readonly probability: number;
-  readonly severityThreshold: number;
-}
-
 export interface AlertClassificationInput {
   readonly countryCodeIso3: string;
   readonly hazardType: HazardType;
@@ -235,7 +230,7 @@ export class AlertClassificationService {
     }
 
     return (
-      ALERT_CLASS_MATRIX[resolvedClasses.severityLevel.label]?.[
+      ALERT_CLASS_MATRIX[resolvedClasses.severityClass]?.[
         resolvedClasses.probabilityClass
       ] ?? null
     );
@@ -257,9 +252,8 @@ export class AlertClassificationService {
     sortedSeverityLevels: ClassLevelDto[];
     sortedProbabilityLevels: ClassLevelDto[];
   }): {
-    severityLevel: ClassLevelDto;
+    severityClass: AlertClassificationLevel;
     probabilityClass: AlertClassificationLevel;
-    probability: number;
   } | null {
     const severityLevelsAtOrBelowMedian = sortedSeverityLevels.filter(
       (level) => medianValue >= level.threshold,
@@ -274,11 +268,7 @@ export class AlertClassificationService {
         sortedLevelsDescending: sortedProbabilityLevels,
       });
       if (probabilityClass) {
-        return {
-          severityLevel,
-          probabilityClass,
-          probability,
-        };
+        return { severityClass: severityLevel.label, probabilityClass };
       }
     }
     return null;
@@ -314,51 +304,31 @@ export class AlertClassificationService {
   }
 
   // Only used by EventFloodsDetailsService, but lives here so the probability it exposes
-  // cannot drift from classification semantics: % of runs exceeding the threshold of the
-  // severity class that classification resolves to, not the median value itself.
-  // Falls back to the median's severity class when no class meets a probability threshold.
-  // Returns the threshold too, as it can be lower than the one the median reaches.
+  // cannot drift from classification semantics: % of runs exceeding the severity-class
+  // threshold resolved from the median, not the median value itself.
+  // When classification steps down to a lower severity class, this still uses the median's class.
   public computeExceedanceProbability({
     medianValue,
     runValues,
     severityLevels,
-    probabilityLevels,
   }: {
     medianValue: number;
     runValues: number[];
     severityLevels: ClassLevelDto[];
-    probabilityLevels: ClassLevelDto[];
-  }): ExceedanceProbability | null {
+  }): number | null {
     if (runValues.length === 0) {
       return null;
     }
-    const sortedSeverityLevels = this.sortByThresholdDescending(severityLevels);
-    const resolvedClasses = this.resolveSeverityAndProbabilityClass({
-      medianValue,
-      runValues,
-      sortedSeverityLevels,
-      sortedProbabilityLevels:
-        this.sortByThresholdDescending(probabilityLevels),
-    });
-    if (resolvedClasses) {
-      return {
-        probability: resolvedClasses.probability,
-        severityThreshold: resolvedClasses.severityLevel.threshold,
-      };
-    }
-    const medianSeverityLevel = sortedSeverityLevels.find(
+    const resolvedLevel = this.sortByThresholdDescending(severityLevels).find(
       (level) => medianValue >= level.threshold,
     );
-    if (!medianSeverityLevel) {
+    if (!resolvedLevel) {
       return null;
     }
-    return {
-      probability: this.computeProbability({
-        runValues,
-        severityThreshold: medianSeverityLevel.threshold,
-      }),
-      severityThreshold: medianSeverityLevel.threshold,
-    };
+    return this.computeProbability({
+      runValues,
+      severityThreshold: resolvedLevel.threshold,
+    });
   }
 
   private computeAlertClass(
