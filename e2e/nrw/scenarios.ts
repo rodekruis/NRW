@@ -46,7 +46,7 @@ export const singleEvent = {
     exposedAdminAreas: {
       label: 'traditional authorities',
       rowCount: 3,
-      firstRow: { name: 'TA Katunga', exposedPopulation: '988' },
+      firstRow: { name: 'TA Katunga', exposedPopulation: '953' },
     } satisfies ExposedAdminAreaLevel,
   },
 } satisfies Scenario & Record<string, unknown>;
@@ -62,7 +62,7 @@ export const drillDown = {
     initialLevel: {
       label: 'counties',
       rowCount: 4,
-      firstRow: { name: 'Twic East', exposedPopulation: '122,052' },
+      firstRow: { name: 'Twic East', exposedPopulation: '121,952' },
     } satisfies ExposedAdminAreaLevel,
     // A layer that is on by default, as shown in the layer panel.
     defaultLayerLabel: 'Exposed population',
@@ -72,7 +72,7 @@ export const drillDown = {
       level: {
         label: 'payams',
         rowCount: 5,
-        firstRow: { name: 'Kongor', exposedPopulation: '50,365' },
+        firstRow: { name: 'Kongor', exposedPopulation: '50,362' },
       } satisfies ExposedAdminAreaLevel,
     },
   },
