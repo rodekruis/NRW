@@ -8,6 +8,7 @@ Seed reset is not available in production, so the migration updates the threshol
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 from typing import cast
 
@@ -56,8 +57,10 @@ def main() -> None:
         )
     )
 
-    updates: list[tuple[str, SeedStation]] = []
+    # Validate all stations before writing anything, so rejected input leaves the seed data unchanged.
+    countries_and_stations: list[tuple[str, SeedStation]] = []
     largest_changes: dict[str, float] = {}
+    changed_count = 0
     for path, stations in stations_by_file.items():
         country = path.name.split("_")[0]
         for station in stations:
@@ -67,23 +70,29 @@ def main() -> None:
                 for old, new in zip(_thresholds(station), thresholds)
             )
             if thresholds != station["thresholds"]:
-                station["thresholds"] = thresholds
-                updates.append((country, station))
-        if not arguments.dry_run:
-            path.write_text(
-                json.dumps(stations, indent=JSON_INDENT, ensure_ascii=True) + "\n",
-                encoding="utf-8",
-            )
+                changed_count += 1
+            station["thresholds"] = thresholds
+            countries_and_stations.append((country, station))
 
-    print(f"{len(updates)} of {len(all_stations)} stations get new thresholds")
+    print(f"{changed_count} of {len(all_stations)} stations get new thresholds")
     for station_code, change in sorted(
         largest_changes.items(), key=lambda item: item[1], reverse=True
     )[:DRY_RUN_REPORTED_STATIONS]:
         print(f"  {station_code}: largest change {change:+.2%}")
-    if not arguments.dry_run and arguments.migration_path:
+    if arguments.dry_run:
+        return
+
+    for path, stations in stations_by_file.items():
+        path.write_text(
+            json.dumps(stations, indent=JSON_INDENT, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
+    if arguments.migration_path:
         arguments.migration_path.parent.mkdir(parents=True, exist_ok=True)
+        # All stations, not only the locally changed ones: databases may still hold older thresholds than the seed checkout.
         arguments.migration_path.write_text(
-            write_migration(updates, arguments.migration_comment), encoding="utf-8"
+            write_migration(countries_and_stations, arguments.migration_comment),
+            encoding="utf-8",
         )
         print(f"Wrote {arguments.migration_path}")
 
@@ -144,10 +153,16 @@ def sample_threshold_maps(
             cache_directory / glofas_version / filename,
         )
         with rasterio.open(path) as source:
-            for station, values in zip(stations, source.sample(coordinates, indexes=1)):
-                thresholds[str(station["station_code"])][return_period] = float(
-                    values[0]
-                )
+            # Masked, so samples outside the map or at its nodata value are rejected instead of used as thresholds.
+            for station, values in zip(
+                stations, source.sample(coordinates, indexes=1, masked=True)
+            ):
+                station_code = str(station["station_code"])
+                if values.mask.any():
+                    raise ValueError(
+                        f"No {return_period:g}-year threshold in {filename} at station {station_code}"
+                    )
+                thresholds[station_code][return_period] = float(values[0])
     return thresholds
 
 
@@ -163,7 +178,11 @@ def load_thresholds_csv(path: Path) -> ThresholdsByStation:
 
 def write_migration(updates: list[tuple[str, SeedStation]], comment: str) -> str:
     """One UPDATE per station, matched on country, layer and station code; a database without the station is unaffected."""
-    lines = [f"-- {comment}", ""]
+    lines = [
+        f"-- {comment}",
+        "-- Prisma does not rerun an applied migration: once deployed, change thresholds with a new migration.",
+        "",
+    ]
     for country, station in updates:
         thresholds_json = json.dumps(station["thresholds"]).replace("'", "''")
         lines.append(
@@ -188,10 +207,16 @@ def _replace_thresholds(
             raise ValueError(
                 f"No new {return_period:g}-year threshold for station {station_code}"
             )
+        value = values[return_period]
+        # NaN or infinity would also break the JSON and the migration's jsonb cast.
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(
+                f"Invalid {return_period:g}-year threshold {value} for station {station_code}"
+            )
         replaced.append(
             {
                 "return_period": threshold["return_period"],
-                "threshold_value": values[return_period],
+                "threshold_value": value,
             }
         )
     return replaced
