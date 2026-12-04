@@ -594,3 +594,72 @@ describe('AlertClassificationService with ETH flood config', () => {
     },
   );
 });
+
+// Combines the real ETH severity classes (RP2/RP5/RP10) with the real ZMB probability classes (0.6/0.7/0.8).
+// No seeded config has multiple classes on both dimensions yet.
+describe('AlertClassificationService with multiple severity and probability classes', () => {
+  const floodConfig: Partial<AlertConfigResponseDto> = {
+    hazardType: HazardType.floods,
+    ...FLOOD_CLASSIFICATION_BY_COUNTRY.ETH,
+    probabilityClassLevels:
+      FLOOD_CLASSIFICATION_BY_COUNTRY.ZMB.probabilityClassLevels,
+  };
+
+  let service: AlertClassificationService;
+
+  beforeEach(() => {
+    const alertConfigsService = new AlertConfigsService(null as never);
+    jest
+      .spyOn(alertConfigsService, 'getAlertConfigs')
+      .mockResolvedValue([floodConfig as AlertConfigResponseDto]);
+    service = new AlertClassificationService(alertConfigsService);
+  });
+
+  it.each([
+    {
+      scenario:
+        'high when 80% of runs exceed the medium threshold that the median reaches',
+      medianValue: 5,
+      runValues: [0, 2, 5, 5, 5, 5, 5, 5, 5, 10],
+      expectedAlertClass: AlertClass.high,
+    },
+    {
+      // The same forecast with every run equal or higher. The median's class (high severity,
+      // low probability) gives medium, the class below it (medium severity, high probability) gives high.
+      scenario:
+        'high when a severity class below the median gives a higher alert class than the class of the median',
+      medianValue: 10,
+      runValues: [2, 5, 5, 5, 10, 10, 10, 10, 10, 20],
+      expectedAlertClass: AlertClass.high,
+    },
+    {
+      scenario:
+        'medium when the severity class of the median gives the highest alert class',
+      medianValue: 10,
+      runValues: [1, 1, 1, 1, 10, 10, 10, 10, 10, 10],
+      expectedAlertClass: AlertClass.medium,
+    },
+  ])(
+    'should return $scenario',
+    async ({ medianValue, runValues, expectedAlertClass }) => {
+      // Arrange
+      const input: AlertClassificationInput = {
+        countryCodeIso3: 'ETH',
+        hazardType: HazardType.floods,
+        issuedAt: new Date('2026-04-01T00:00:00Z'),
+        severity: buildSeverityData({
+          start: new Date('2026-04-03T00:00:00Z'),
+          end: new Date('2026-04-04T00:00:00Z'),
+          medianValue,
+          runValues,
+        }),
+      };
+
+      // Act
+      const result = await service.classifyAlert(input);
+
+      // Assert
+      expect(result.alertClass).toBe(expectedAlertClass);
+    },
+  );
+});
