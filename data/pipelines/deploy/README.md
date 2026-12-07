@@ -120,6 +120,7 @@ Production does not build a new image, but copies whatever `pipelines:staging` h
 ## Logging and alerts
 
 - Pipeline logs go to the environment's Application Insights component with role name `nrw-pipeline`. NRW-tagged messages include a tag (`tag_<name>`, see `LogTag` in `pipelines/infra/utils/nrw_logger.py`), a live-or-mock marker (`data_live` / `data_mock`), and structured run origin, Batch job ID, hazard type and country code when available.
+- When Application Insights is enabled, Azure SDK HTTP request/response INFO logs and Azure Monitor/OpenTelemetry internal INFO logs are suppressed in both Batch task output and Application Insights, because they're noisy and recursive. Warnings and errors remain visible. The HTTP logger is shared by Azure SDK clients, so this also suppresses their HTTP INFO logs.
 - The Application Insights components are backed by the shared `nrw-app-law` Log Analytics workspace, so pipeline and backend logs can be queried together.
 - A metric alert on each Batch account emails the team when a task fails.
 

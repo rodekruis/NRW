@@ -426,6 +426,14 @@ def configure_app_insights() -> None:
     connection_string = os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING")
     if not connection_string:
         return
+
+    for logger_name in (
+        "azure.core.pipeline.policies.http_logging_policy",
+        "azure.monitor.opentelemetry",
+        "opentelemetry.sdk._shared_internal",
+    ):
+        logging.getLogger(logger_name).setLevel(logging.WARNING)
+
     from azure.monitor.opentelemetry import configure_azure_monitor
 
     # Set AppRoleName so logs can be identified in Application Insights
