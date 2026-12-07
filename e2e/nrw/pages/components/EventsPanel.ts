@@ -8,11 +8,11 @@ export class EventsPanel {
   }
 
   get eventCards(): Locator {
-    return this.page.locator('[class*="nrw-event-card"]');
+    return this.page.getByRole('article');
   }
 
   get hoveredEventCards(): Locator {
-    return this.page.locator('[class*="nrw-event-card"][class*="hovered"]');
+    return this.eventCards.and(this.page.locator('[data-hovered]'));
   }
 
   /** Only shown while an event is open. */
@@ -20,8 +20,9 @@ export class EventsPanel {
     return this.page.getByRole('button', { name: /^All events/ });
   }
 
+  /** A card is named by its header: chips, hazard, event name and date. */
   eventCard(eventName: string): Locator {
-    return this.eventCards.filter({ hasText: eventName });
+    return this.page.getByRole('article', { name: eventName });
   }
 
   /**
