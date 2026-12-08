@@ -39,8 +39,6 @@ export const unsupportedCountries = {
   countryCodes: ['MWI'],
   mockScenario: MockScenario.noEvents,
   viewTime,
-  // Never part of a reset, so NRW does not know these countries.
-  unsupportedCountryCodes: ['NLD', 'BEL'],
 } satisfies Scenario & Record<string, unknown>;
 
 export const singleEvent = {
