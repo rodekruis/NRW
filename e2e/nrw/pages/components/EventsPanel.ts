@@ -21,12 +21,16 @@ export class EventsPanel {
   }
 
   /** Only shown when there are no active events. */
+  get emptyState(): Locator {
+    return this.page.getByRole('status', { name: 'No active events' });
+  }
+
   get emptyStateTitle(): Locator {
-    return this.page.getByText('No active events', { exact: true });
+    return this.emptyState.getByRole('heading', { name: 'No active events' });
   }
 
   get emptyStateDescription(): Locator {
-    return this.page.getByText(
+    return this.emptyState.getByText(
       'The monitored areas currently show no active hazard alerts.',
     );
   }
