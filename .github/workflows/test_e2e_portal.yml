@@ -139,7 +139,7 @@ jobs:
             ref="$DISPATCH_REF"
           elif [ -n "$PR_NUMBER" ]; then
             body=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
-            override=$(printf '%s\n' "$body" | tr -d '\r' | sed -n 's/^[[:space:]]*go-web-app-ref:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' | head -n 1)
+            override=$(printf '%s\n' "$body" | tr -d '\r' | sed -n 's/^[[:space:]]*go-web-app-ref:[[:space:]]*\(.*\)$/\1/p' | head -n 1 | sed 's/[[:space:]]*$//')
             if [ -n "$override" ]; then
               ref="$override"
             fi

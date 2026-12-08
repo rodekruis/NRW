@@ -92,7 +92,7 @@ Frontend code lives in the [go-web-app](https://github.com/rodekruis/go-web-app/
 1. Try to minimize the "shared" parts, and postpone other changes on both sides to follow-up PRs.
 2. Prepare sibling PRs in both repos as ready-to-merge. The e2e tests on the NRW-repo use `nrw-develop` by default; to run them against the front-end feature branch instead, add a line `go-web-app-ref: <branch>` to the body of the NRW PR and re-run the e2e tests.
 3. Merge the **front-end PR first**
-4. Remove the `go-web-app-ref` line from the NRW PR body (if added) and re-run any failing e2e tests on the back-end PR (NRW) — they clone `nrw-develop` HEAD and should now pick up the updated FE.
+4. Remove the `go-web-app-ref` line from the NRW PR body (if added) and re-run the e2e tests (also when they passed before) on the back-end PR (NRW) — they clone `nrw-develop` HEAD and should now pick up the updated FE.
 5. Merge the back-end PR if e2e passes.
 6. If e2e still fails: fix the back-end PR or create a follow-up front-end PR and repeat this process.
 
