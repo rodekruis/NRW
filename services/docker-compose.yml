@@ -24,6 +24,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+      start_period: 30s
+      start_interval: 1s
 
   api-service:
     container_name: api-service
@@ -50,6 +52,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 60s
+      start_interval: 2s
 
   # Map vector tile service
   pg_tileserv:
