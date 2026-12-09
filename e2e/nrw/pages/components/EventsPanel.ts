@@ -15,6 +15,26 @@ export class EventsPanel {
     return this.eventCards.and(this.page.locator('[data-hovered]'));
   }
 
+  /** Not shown while an event is open: the heading then reads "All events". */
+  get heading(): Locator {
+    return this.page.getByRole('heading', { name: /^Events/ });
+  }
+
+  /** Only shown when there are no active events. */
+  get emptyState(): Locator {
+    return this.page.getByRole('status', { name: 'No active events' });
+  }
+
+  get emptyStateTitle(): Locator {
+    return this.emptyState.getByRole('heading', { name: 'No active events' });
+  }
+
+  get emptyStateDescription(): Locator {
+    return this.emptyState.getByText(
+      'The monitored areas currently show no active hazard alerts.',
+    );
+  }
+
   /** Only shown while an event is open. */
   get allEventsButton(): Locator {
     return this.page.getByRole('button', { name: /^All events/ });
