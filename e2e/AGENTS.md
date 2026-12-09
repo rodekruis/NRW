@@ -26,7 +26,9 @@ The database is reset once per run, in `nrw/setup/`. Each spec calls `useScenari
 
 ### Locators
 
-Prefer role and accessible name (`getByRole`, `getByText`). Fall back to CSS-module class substrings (`[class*="nrw-event-card"]`) only where the frontend offers nothing better, and keep them in `nrw/pages/components/`.
+Use role and accessible name (`getByRole`, `getByText`). For visual state without an ARIA equivalent, such as hover, use a `data-` attribute (`[data-hovered]`). Do not use CSS-module class names: they are generated and change with styling. Only third-party class names (e.g. Mapbox's `.mapboxgl-canvas`) are acceptable.
+
+If an element has no usable role or name, add one in go-web-app (e.g. `aria-labelledby` an existing heading) rather than falling back to a class name. Keep all locators in `nrw/pages/components/`.
 
 ### Screenshot assertions
 
