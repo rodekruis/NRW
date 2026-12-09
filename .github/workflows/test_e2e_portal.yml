@@ -167,10 +167,9 @@ jobs:
         run: |
           npx --yes serve@14 ../${{ env.goWebAppPath }}/build --single --listen tcp://0.0.0.0:5173 > ../${{ env.goWebAppPath }}/frontend-logs.txt 2>&1 &
 
-      - name: Install E2E-Tests runtime-dependencies
-        working-directory: ${{ env.e2eTestsPath }}
-        run: |
-          npx playwright install chromium --with-deps --no-shell
+      # The runner image ships Google Chrome, so there is no browser to download.
+      - name: Show the browser version
+        run: google-chrome --version
 
       - name: Wait for the services
         run: |
