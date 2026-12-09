@@ -9,6 +9,11 @@ interface ClassLevel {
   readonly threshold: number;
 }
 
+interface ExposedHouseholdsTrigger {
+  readonly threshold: number;
+  readonly averageHouseholdSize: number;
+}
+
 export interface SeedAlertConfig {
   readonly countryCodeIso3: string;
   readonly hazardType: HazardType;
@@ -19,6 +24,7 @@ export interface SeedAlertConfig {
   readonly probabilityClassLevels: ClassLevel[];
   readonly triggerAlertClass: AlertClass | null;
   readonly triggerLeadTimeDuration: string | null;
+  readonly triggerExposedHouseholds: ExposedHouseholdsTrigger | null;
 }
 
 // --- FLOODS: in-code config ---
@@ -40,6 +46,7 @@ interface FloodClassificationConfig {
   readonly probabilityClassLevels: ClassLevel[];
   readonly triggerAlertClass: AlertClass;
   readonly triggerLeadTimeDuration: string;
+  readonly triggerExposedHouseholds: ExposedHouseholdsTrigger | null;
 }
 
 const { singleThreshold, low, medium, high } = AlertClassificationLevel;
@@ -58,12 +65,15 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P5D',
+    // Not active yet. Candidate from the EAP: more than 1,000 households, with a household size of 4.5.
+    triggerExposedHouseholds: null,
   },
   KEN: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.85 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P7D',
+    triggerExposedHouseholds: null,
   },
   ETH: {
     severityClassLevels: [
@@ -74,6 +84,7 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.75 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P7D',
+    triggerExposedHouseholds: null,
   },
   ZMB: {
     severityClassLevels: [{ label: singleThreshold, threshold: 10 }],
@@ -84,24 +95,29 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
     ],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P7D',
+    // Not active yet. Not in the EAP, but used in practice with a household size of 6. TODO: confirm the households threshold.
+    triggerExposedHouseholds: null,
   },
   SSD: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P7D',
+    triggerExposedHouseholds: null,
   },
   MWI: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P6D',
+    triggerExposedHouseholds: null,
   },
   PHL: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.8 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P3D',
+    triggerExposedHouseholds: null,
   },
 };
 
@@ -137,6 +153,7 @@ function createDroughtAlertConfig({
     probabilityClassLevels: DROUGHT_PROBABILITY_CLASS_LEVELS,
     triggerAlertClass: null,
     triggerLeadTimeDuration: null,
+    triggerExposedHouseholds: null,
   };
 }
 
@@ -535,6 +552,7 @@ export const SEED_TROPICAL_CYCLONE_ALERT_CONFIGS: SeedAlertConfig[] =
       probabilityClassLevels: config.probabilityClassLevels,
       triggerAlertClass: config.triggerAlertClass,
       triggerLeadTimeDuration: config.triggerLeadTimeDuration,
+      triggerExposedHouseholds: null,
     }),
   );
 
@@ -670,6 +688,7 @@ export const SEED_COMPOUND_FLOODS_ALERT_CONFIGS: SeedAlertConfig[] =
           probabilityClassLevels: config.probabilityClassLevels,
           triggerAlertClass: config.triggerAlertClass,
           triggerLeadTimeDuration: config.triggerLeadTimeDuration,
+          triggerExposedHouseholds: null,
         }),
       ),
   );

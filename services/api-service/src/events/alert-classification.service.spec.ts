@@ -2,6 +2,7 @@ import { addDays, addHours } from 'date-fns';
 
 import { AlertConfigsService } from '@api-service/src/alert-configs/alert-configs.service';
 import { AlertConfigResponseDto } from '@api-service/src/alert-configs/dto/alert-config-response.dto';
+import { ExposureAdminAreaDto } from '@api-service/src/alerts/dto/exposure-admin-area.dto';
 import {
   AlertClassificationInput,
   AlertClassificationService,
@@ -11,11 +12,27 @@ import {
   AlertClass,
   AlertClassificationLevel,
   HazardType,
+  LayerName,
 } from '@api-service/src/shared-enums';
 import {
   buildAlert,
   buildSeverityData,
 } from '@api-service/test/helpers/alert.helper';
+
+function buildExposedPopulationAdminArea({
+  adminLevel,
+  value,
+}: {
+  adminLevel: number;
+  value: number;
+}): ExposureAdminAreaDto {
+  return {
+    placeCode: `ZM${adminLevel}${value}`,
+    adminLevel,
+    layer: LayerName.exposedPopulation,
+    value,
+  };
+}
 
 function toClassificationInput({
   alert,
@@ -31,6 +48,7 @@ function toClassificationInput({
     hazardType,
     issuedAt,
     severity: alert.severity,
+    exposureAdminAreas: alert.exposure.adminAreas,
   };
 }
 
@@ -119,6 +137,7 @@ describe('AlertClassificationService', () => {
         hazardType: HazardType.floods,
         issuedAt: new Date(),
         severity: alert.severity,
+        exposureAdminAreas: alert.exposure.adminAreas,
       };
 
       await service.classifyAlert(input);
@@ -404,9 +423,11 @@ describe('AlertClassificationService with ZMB flood config', () => {
   function buildZambiaClassificationInput({
     exceedingRunCount,
     runCount,
+    exposureAdminAreas = [],
   }: {
     exceedingRunCount: number;
     runCount: number;
+    exposureAdminAreas?: ExposureAdminAreaDto[];
   }): AlertClassificationInput {
     const runValues = [
       ...Array<number>(exceedingRunCount).fill(exceedingReturnPeriod),
@@ -428,6 +449,7 @@ describe('AlertClassificationService with ZMB flood config', () => {
         medianValue,
         runValues,
       }),
+      exposureAdminAreas,
     };
   }
 
@@ -511,6 +533,87 @@ describe('AlertClassificationService with ZMB flood config', () => {
       expect(result.trigger).toBe(expectedTrigger);
     },
   );
+
+  it('should ignore exposure for the trigger when no exposed households condition is configured', async () => {
+    // Arrange
+    const input = buildZambiaClassificationInput({
+      exceedingRunCount: 51,
+      runCount: 51,
+      exposureAdminAreas: [],
+    });
+
+    // Act
+    const result = await service.classifyAlert(input);
+
+    // Assert
+    expect(result.trigger).toBe(true);
+  });
+
+  describe('exposed households condition (1,000 households of 6 people)', () => {
+    beforeEach(() => {
+      const alertConfigsService = new AlertConfigsService(null as never);
+      jest.spyOn(alertConfigsService, 'getAlertConfigs').mockResolvedValue([
+        {
+          ...zambiaFloodConfig,
+          triggerExposedHouseholds: {
+            threshold: 1000,
+            averageHouseholdSize: 6,
+          },
+        } as AlertConfigResponseDto,
+      ]);
+      service = new AlertClassificationService(alertConfigsService);
+    });
+
+    it.each([
+      {
+        scenario: 'false when fewer households are exposed',
+        exposureAdminAreas: [
+          buildExposedPopulationAdminArea({ adminLevel: 2, value: 3000 }),
+          buildExposedPopulationAdminArea({ adminLevel: 2, value: 2999 }),
+        ],
+        expectedTrigger: false,
+      },
+      {
+        scenario: 'true when the sum over admin areas reaches the threshold',
+        exposureAdminAreas: [
+          buildExposedPopulationAdminArea({ adminLevel: 2, value: 3000 }),
+          buildExposedPopulationAdminArea({ adminLevel: 2, value: 3000 }),
+        ],
+        expectedTrigger: true,
+      },
+      {
+        scenario:
+          'false when only the parent admin level aggregate would reach the threshold',
+        exposureAdminAreas: [
+          buildExposedPopulationAdminArea({ adminLevel: 1, value: 3000 }),
+          buildExposedPopulationAdminArea({ adminLevel: 2, value: 3000 }),
+        ],
+        expectedTrigger: false,
+      },
+      {
+        scenario: 'false when there is no exposure',
+        exposureAdminAreas: [],
+        expectedTrigger: false,
+      },
+    ])(
+      'should return trigger $scenario',
+      async ({ exposureAdminAreas, expectedTrigger }) => {
+        // Arrange
+        const input = buildZambiaClassificationInput({
+          exceedingRunCount: 51,
+          runCount: 51,
+          exposureAdminAreas,
+        });
+
+        // Act
+        const result = await service.classifyAlert(input);
+
+        // Assert
+        expect(result.alertClass).toBe(AlertClass.high);
+        expect(result.trigger).toBe(expectedTrigger);
+      },
+    );
+  });
 });
 
 // Uses the real ETH seed config (severity low/medium/high at RP2/RP5/RP10, single probability 0.75).
@@ -547,6 +650,7 @@ describe('AlertClassificationService with ETH flood config', () => {
         medianValue,
         runValues,
       }),
+      exposureAdminAreas: [],
     };
   }
 
@@ -653,6 +757,7 @@ describe('AlertClassificationService with multiple severity and probability clas
           medianValue,
           runValues,
         }),
+        exposureAdminAreas: [],
       };
 
       // Act

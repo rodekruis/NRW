@@ -63,6 +63,45 @@ describe('/ Alert Configs', () => {
       expect(response.status).toBe(HttpStatus.BAD_REQUEST);
     });
 
+    it('should store the exposed households trigger condition', async () => {
+      // Act
+      const response = await getServer()
+        .post('/alert-configs')
+        .set('Cookie', [accessToken])
+        .send([
+          {
+            ...validAlertConfig,
+            triggerExposedHouseholds: {
+              threshold: 1000,
+              averageHouseholdSize: 4.5,
+            },
+          },
+        ]);
+
+      // Assert
+      expect(response.status).toBe(HttpStatus.CREATED);
+      expect(response.body[0].triggerExposedHouseholds).toEqual({
+        threshold: 1000,
+        averageHouseholdSize: 4.5,
+      });
+    });
+
+    it('should reject triggerExposedHouseholds without averageHouseholdSize', async () => {
+      // Act
+      const response = await getServer()
+        .post('/alert-configs')
+        .set('Cookie', [accessToken])
+        .send([
+          {
+            ...validAlertConfig,
+            triggerExposedHouseholds: { threshold: 1000 },
+          },
+        ]);
+
+      // Assert
+      expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+    });
+
     it('should return 400 for non-existent country', async () => {
       const response = await getServer()
         .post('/alert-configs')

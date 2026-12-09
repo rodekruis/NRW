@@ -2516,12 +2516,19 @@
           "exposed": {
             "type": "number",
             "example": 5000
+          },
+          "exposedHouseholds": {
+            "type": "number",
+            "example": 1111,
+            "nullable": true,
+            "description": "Exposed population converted to households, using the average household size of the alert config. Null when no household size is configured or the layer is not exposed population."
           }
         },
         "required": [
           "layerName",
           "total",
-          "exposed"
+          "exposed",
+          "exposedHouseholds"
         ]
       },
       "ExposedAdminAreaDto": {
@@ -2933,6 +2940,25 @@
           "threshold"
         ]
       },
+      "ExposedHouseholdsTriggerDto": {
+        "type": "object",
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "example": 1000,
+            "description": "Minimum number of exposed households for a trigger."
+          },
+          "averageHouseholdSize": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Used to convert exposed population to households."
+          }
+        },
+        "required": [
+          "threshold",
+          "averageHouseholdSize"
+        ]
+      },
       "AlertConfigResponseDto": {
         "type": "object",
         "properties": {
@@ -3044,6 +3070,16 @@
           "triggerLeadTimeDuration": {
             "type": "object",
             "example": "P7D"
+          },
+          "triggerExposedHouseholds": {
+            "nullable": true,
+            "description": "Extra trigger condition on the number of exposed households. Also used to show exposed households on events.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExposedHouseholdsTriggerDto"
+              }
+            ]
           }
         },
         "required": [

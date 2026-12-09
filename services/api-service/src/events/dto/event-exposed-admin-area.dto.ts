@@ -14,6 +14,15 @@ class AdminAreaExposureDto {
 
   @ApiProperty({ example: 5_000 })
   public readonly exposed: number;
+
+  @ApiProperty({
+    example: 1_111,
+    type: Number,
+    nullable: true,
+    description:
+      'Exposed population converted to households, using the average household size of the alert config. Null when no household size is configured or the layer is not exposed population.',
+  })
+  public readonly exposedHouseholds: number | null;
 }
 
 export class ExposedAdminAreaDto {

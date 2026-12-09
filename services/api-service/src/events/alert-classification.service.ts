@@ -4,6 +4,7 @@ import { isAfter, subHours } from 'date-fns';
 import { AlertConfigsService } from '@api-service/src/alert-configs/alert-configs.service';
 import { AlertConfigResponseDto } from '@api-service/src/alert-configs/dto/alert-config-response.dto';
 import { ClassLevelDto } from '@api-service/src/alert-configs/dto/class-level.dto';
+import { ExposureAdminAreaDto } from '@api-service/src/alerts/dto/exposure-admin-area.dto';
 import { SeverityDto } from '@api-service/src/alerts/dto/severity.dto';
 import { getForecastIntervalHours } from '@api-service/src/events/const/forecast-staleness.const';
 import { ClassificationResult } from '@api-service/src/events/interfaces/classification-result';
@@ -12,6 +13,7 @@ import {
   AlertClassificationLevel,
   EnsembleMemberType,
   HazardType,
+  LayerName,
 } from '@api-service/src/shared-enums';
 
 type AlertClassMatrix = Record<
@@ -73,6 +75,7 @@ export interface AlertClassificationInput {
   readonly hazardType: HazardType;
   readonly issuedAt: Date;
   readonly severity: SeverityDto[];
+  readonly exposureAdminAreas: ExposureAdminAreaDto[];
 }
 
 @Injectable()
@@ -96,6 +99,7 @@ export class AlertClassificationService {
 
     return this.classify({
       severityData: classificationInput.severity,
+      exposureAdminAreas: classificationInput.exposureAdminAreas,
       issuedAt: classificationInput.issuedAt,
       config: config[0],
     });
@@ -103,10 +107,12 @@ export class AlertClassificationService {
 
   private classify({
     severityData,
+    exposureAdminAreas,
     issuedAt,
     config,
   }: {
     severityData: SeverityDto[];
+    exposureAdminAreas: ExposureAdminAreaDto[];
     issuedAt: Date;
     config: AlertConfigResponseDto;
   }): ClassificationResult {
@@ -158,6 +164,7 @@ export class AlertClassificationService {
     const trigger = this.computeTrigger({
       alertClass,
       reachesPeakAlertClassAt,
+      exposureAdminAreas,
       issuedAt,
       config,
     });
@@ -362,11 +369,13 @@ export class AlertClassificationService {
   private computeTrigger({
     alertClass,
     reachesPeakAlertClassAt,
+    exposureAdminAreas,
     issuedAt,
     config,
   }: {
     alertClass: AlertClass | null;
     reachesPeakAlertClassAt: Date;
+    exposureAdminAreas: ExposureAdminAreaDto[];
     issuedAt: Date;
     config: AlertConfigResponseDto;
   }): boolean {
@@ -381,6 +390,10 @@ export class AlertClassificationService {
       return false;
     }
 
+    if (!this.meetsExposedHouseholdsCondition({ exposureAdminAreas, config })) {
+      return false;
+    }
+
     if (config.triggerLeadTimeDuration) {
       return this.isWithinTriggerLeadTimeWindow({
         reachesPeakAlertClassAt,
@@ -391,6 +404,38 @@ export class AlertClassificationService {
     }
 
     return true;
+  }
+
+  // Exposed population is not split by time interval or ensemble run, so this applies to the alert as a whole.
+  private meetsExposedHouseholdsCondition({
+    exposureAdminAreas,
+    config,
+  }: {
+    exposureAdminAreas: ExposureAdminAreaDto[];
+    config: AlertConfigResponseDto;
+  }): boolean {
+    if (!config.triggerExposedHouseholds) {
+      return true;
+    }
+    const exposedHouseholds =
+      this.sumExposedPopulationAtDeepestAdminLevel(exposureAdminAreas) /
+      config.triggerExposedHouseholds.averageHouseholdSize;
+    return exposedHouseholds >= config.triggerExposedHouseholds.threshold;
+  }
+
+  // The pipelines also send exposure aggregated to parent admin levels, so only the deepest level is summed to avoid double counting.
+  private sumExposedPopulationAtDeepestAdminLevel(
+    exposureAdminAreas: ExposureAdminAreaDto[],
+  ): number {
+    const exposedPopulationAreas = exposureAdminAreas.filter(
+      (area) => area.layer === LayerName.exposedPopulation,
+    );
+    const deepestAdminLevel = Math.max(
+      ...exposedPopulationAreas.map((area) => area.adminLevel),
+    );
+    return exposedPopulationAreas
+      .filter((area) => area.adminLevel === deepestAdminLevel)
+      .reduce((total, area) => total + area.value, 0);
   }
 
   // Only the forecast at the exact trigger lead time gives a trigger, so that the lead time the user sees matches the EAP.

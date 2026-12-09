@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
-import { AlertConfigsRepository } from '@api-service/src/alert-configs/alert-configs.repository';
+import {
+  AlertConfigsRepository,
+  AverageHouseholdSize,
+} from '@api-service/src/alert-configs/alert-configs.repository';
 import { AlertConfigCreateDto } from '@api-service/src/alert-configs/dto/alert-config-create.dto';
 import { AlertConfigResponseDto } from '@api-service/src/alert-configs/dto/alert-config-response.dto';
 import { HazardType } from '@api-service/src/shared-enums';
@@ -22,6 +25,10 @@ export class AlertConfigsService {
       countryCodeIso3,
       hazardType,
     });
+  }
+
+  public async getAverageHouseholdSizes(): Promise<AverageHouseholdSize[]> {
+    return this.alertConfigsRepository.getAverageHouseholdSizes();
   }
 
   public async createAlertConfigs(

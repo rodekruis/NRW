@@ -381,6 +381,7 @@ export class SeedInit {
         probabilityClassLevels: config.probabilityClassLevels,
         triggerAlertClass: config.triggerAlertClass,
         triggerLeadTimeDuration: config.triggerLeadTimeDuration,
+        triggerExposedHouseholds: config.triggerExposedHouseholds,
       })),
     );
     this.logger.log(`Seeded ${allConfigs.length} alert configs`);
@@ -436,6 +437,7 @@ export class SeedInit {
         probabilityClassLevels: classificationConfig.probabilityClassLevels,
         triggerAlertClass: classificationConfig.triggerAlertClass,
         triggerLeadTimeDuration: classificationConfig.triggerLeadTimeDuration,
+        triggerExposedHouseholds: classificationConfig.triggerExposedHouseholds,
       });
     }
 
