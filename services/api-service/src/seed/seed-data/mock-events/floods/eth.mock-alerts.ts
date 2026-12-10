@@ -316,7 +316,7 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G4965',
-            // Raised from the sweep value (263.06) towards the top of the narrow 10-year band (253.96-272.17),
+            // Near the top of the narrow 10-year band (168.85-182.81),
             // so that with a narrower range day 7 stays above ETH's minimum exceedance probability
             medianDischarge: 181.14,
             // Starts at exactly the ETH trigger lead time (P7D), so that it triggers
@@ -413,7 +413,7 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1603',
-            // Raised from the sweep value (2389.89) towards the top of the narrow 10-year band (2290.23-2489.55),
+            // Near the top of the narrow 10-year band (1425.68-1540.02),
             // so that with a narrower range all days stay above ETH's minimum exceedance probability
             medianDischarge: 1528.8,
             // Reaches 'high' 6 days ahead, just closer than the ETH trigger lead time (P7D), so that it does not trigger
