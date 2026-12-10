@@ -11,15 +11,15 @@ export function buildPhilippinesFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'Nabua',
       centroid: { latitude: 13.5326, longitude: 123.1983 },
       stationThresholds: {
-        1.5: 445.5,
-        2: 528.75,
-        5: 733.62,
-        10: 869.26,
-        20: 999.38,
-        50: 1167.79,
-        100: 1293.99,
-        200: 1419.74,
-        500: 1585.63,
+        1.5: 273.06,
+        2: 324.36,
+        5: 450.6,
+        10: 534.19,
+        20: 614.37,
+        50: 718.15,
+        100: 795.91,
+        200: 873.4,
+        500: 975.63,
       },
       exposure: {
         adminAreas: [
@@ -160,8 +160,8 @@ export function buildPhilippinesFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G4611',
-            medianDischarge: 1083.58,
-            onset: { startDay: 2, dischargeBeforeStart: 400.95 },
+            medianDischarge: 666.25,
+            onset: { startDay: 2, dischargeBeforeStart: 245.76 },
           }),
         ],
         rasters: [
