@@ -29,7 +29,7 @@ test.describe('single event', () => {
     nrwPage,
   }) => {
     // Act
-    await nrwPage.map.eventMarkerButton(eventName).hover();
+    await nrwPage.map.hoverEventMarker(eventName);
 
     // Assert
     await expect(nrwPage.eventsPanel.hoveredEventCards).toHaveCount(1);
