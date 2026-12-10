@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 
 export class NrwMap {
   readonly page: Page;
@@ -26,5 +26,13 @@ export class NrwMap {
     return this.page
       .locator('.mapboxgl-marker')
       .getByRole('button', { name: eventName });
+  }
+
+  /** Retries because the map may still be moving the marker from under the pointer. */
+  async hoverEventMarker(eventName: string): Promise<void> {
+    await expect(async () => {
+      await this.eventMarkerButton(eventName).hover();
+      await expect(this.hoveredEventMarkers).toHaveCount(1, { timeout: 1000 });
+    }).toPass();
   }
 }
