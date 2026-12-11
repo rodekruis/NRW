@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Event, Layer } from '@prisma/client';
 
+import { AlertConfigsService } from '@api-service/src/alert-configs/alert-configs.service';
 import { FORECAST_SOURCE_DETAILS } from '@api-service/src/events/const/forecast-source-details.const';
 import { ExposedAdminAreaDto } from '@api-service/src/events/dto/event-exposed-admin-area.dto';
 import { EventForecastSourceDto } from '@api-service/src/events/dto/event-forecast-source.dto';
@@ -19,6 +20,7 @@ import {
   EventStatus,
   ForecastSource,
   HazardType,
+  LayerName,
   LayerType,
 } from '@api-service/src/shared-enums';
 
@@ -31,6 +33,7 @@ export class EventsService {
   public constructor(
     private readonly eventsRepository: EventsRepository,
     private readonly eventFloodsDetailsService: EventFloodsDetailsService,
+    private readonly alertConfigsService: AlertConfigsService,
   ) {}
 
   public async getEvents({
@@ -57,12 +60,20 @@ export class EventsService {
       await this.eventsRepository.getRasterIdsForLatestAlerts(eventIds);
     const hazardTypeDetailsContext =
       await this.buildHazardTypeDetailsContext(events);
+    const averageHouseholdSizes =
+      await this.alertConfigsService.getAverageHouseholdSizes();
 
     return events.map((event) =>
       this.mapEventToResponse({
         event,
         viewTime,
         exposedAdminAreas: exposedAdminAreasByEventId.get(event.id) ?? [],
+        averageHouseholdSize:
+          averageHouseholdSizes.find(
+            (householdSize) =>
+              householdSize.countryCodeIso3 === event.countryCodeIso3 &&
+              householdSize.hazardType === event.hazardType,
+          )?.averageHouseholdSize ?? null,
         rasters: rastersByEventId.get(event.id) ?? [],
         hazardTypeDetailsContext,
       }),
@@ -88,12 +99,14 @@ export class EventsService {
     event,
     viewTime,
     exposedAdminAreas,
+    averageHouseholdSize,
     rasters,
     hazardTypeDetailsContext,
   }: {
     event: Event;
     viewTime: Date;
     exposedAdminAreas: ExposedAdminAreaRecord[];
+    averageHouseholdSize: number | null;
     rasters: { id: number; layer: Layer }[];
     hazardTypeDetailsContext: HazardTypeDetailsContext;
   }): EventResponseDto {
@@ -113,7 +126,10 @@ export class EventsService {
       firstIssuedAt: event.firstIssuedAt.toISOString(),
       lastUpdatedAt: event.lastUpdatedAt.toISOString(),
       eventStatus: this.getEventStatus({ event, viewTime }),
-      exposedAdminAreas: this.mapExposedAdminAreas(exposedAdminAreas),
+      exposedAdminAreas: this.mapExposedAdminAreas({
+        exposedAdminAreas,
+        averageHouseholdSize,
+      }),
       availableLayers: this.mapAvailableLayers(rasters),
       hazardTypeDetails: this.buildEventHazardTypeDetails({
         event,
@@ -147,9 +163,13 @@ export class EventsService {
     }));
   }
 
-  private mapExposedAdminAreas(
-    exposedAdminAreas: ExposedAdminAreaRecord[],
-  ): Record<string, ExposedAdminAreaDto[]> {
+  private mapExposedAdminAreas({
+    exposedAdminAreas,
+    averageHouseholdSize,
+  }: {
+    exposedAdminAreas: ExposedAdminAreaRecord[];
+    averageHouseholdSize: number | null;
+  }): Record<string, ExposedAdminAreaDto[]> {
     const dtos = exposedAdminAreas.map((area) => ({
       placeCode: area.placeCode,
       adminLevel: area.adminLevel,
@@ -158,6 +178,11 @@ export class EventsService {
         layerName: exp.layerName,
         total: null,
         exposed: exp.exposed,
+        exposedHouseholds:
+          exp.layerName === LayerName.exposedPopulation &&
+          averageHouseholdSize !== null
+            ? Math.round(exp.exposed / averageHouseholdSize)
+            : null,
       })),
     }));
     return Object.groupBy(dtos, (dto) => String(dto.adminLevel)) as Record<

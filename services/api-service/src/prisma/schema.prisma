@@ -360,6 +360,7 @@ model AlertConfig {
   probabilityClassLevels    Json
   triggerAlertClass         AlertClass?
   triggerLeadTimeDuration   String?
+  triggerExposedHouseholds  Json?
 
   @@index([countryCodeIso3])
   @@index([countryCodeIso3, hazardType])

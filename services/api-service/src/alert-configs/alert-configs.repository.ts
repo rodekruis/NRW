@@ -8,10 +8,17 @@ import { Prisma } from '@prisma/client';
 import { AlertConfigCreateDto } from '@api-service/src/alert-configs/dto/alert-config-create.dto';
 import { AlertConfigResponseDto } from '@api-service/src/alert-configs/dto/alert-config-response.dto';
 import { ClassLevelDto } from '@api-service/src/alert-configs/dto/class-level.dto';
+import { ExposedHouseholdsTriggerDto } from '@api-service/src/alert-configs/dto/exposed-households-trigger.dto';
 import { PrismaService } from '@api-service/src/prisma/prisma.service';
 import { HazardType } from '@api-service/src/shared-enums';
 
 type AlertConfigRow = Prisma.AlertConfigGetPayload<null>;
+
+export interface AverageHouseholdSize {
+  readonly countryCodeIso3: string;
+  readonly hazardType: HazardType;
+  readonly averageHouseholdSize: number;
+}
 
 @Injectable()
 export class AlertConfigsRepository {
@@ -36,6 +43,8 @@ export class AlertConfigsRepository {
         row.probabilityClassLevels as unknown as ClassLevelDto[],
       triggerAlertClass: row.triggerAlertClass,
       triggerLeadTimeDuration: row.triggerLeadTimeDuration,
+      triggerExposedHouseholds:
+        row.triggerExposedHouseholds as unknown as ExposedHouseholdsTriggerDto | null,
     };
   }
 
@@ -54,6 +63,25 @@ export class AlertConfigsRepository {
       orderBy: { updated: 'desc' },
     });
     return rows.map((row: AlertConfigRow) => this.toResponseDto(row));
+  }
+
+  public async getAverageHouseholdSizes(): Promise<AverageHouseholdSize[]> {
+    const rows = await this.prisma.alertConfig.findMany({
+      where: { triggerExposedHouseholds: { not: Prisma.DbNull } },
+      distinct: ['countryCodeIso3', 'hazardType'],
+      select: {
+        countryCodeIso3: true,
+        hazardType: true,
+        triggerExposedHouseholds: true,
+      },
+    });
+    return rows.map((row) => ({
+      countryCodeIso3: row.countryCodeIso3,
+      hazardType: row.hazardType,
+      averageHouseholdSize: (
+        row.triggerExposedHouseholds as unknown as ExposedHouseholdsTriggerDto
+      ).averageHouseholdSize,
+    }));
   }
 
   public async deleteAlertConfigOrThrow(id: number): Promise<void> {
@@ -88,6 +116,9 @@ export class AlertConfigsRepository {
                 dto.probabilityClassLevels as unknown as Prisma.InputJsonValue,
               triggerAlertClass: dto.triggerAlertClass ?? null,
               triggerLeadTimeDuration: dto.triggerLeadTimeDuration ?? null,
+              triggerExposedHouseholds: dto.triggerExposedHouseholds
+                ? (dto.triggerExposedHouseholds as unknown as Prisma.InputJsonValue)
+                : Prisma.DbNull,
             },
           }),
         ),

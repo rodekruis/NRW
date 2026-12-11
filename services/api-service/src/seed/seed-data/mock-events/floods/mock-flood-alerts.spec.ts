@@ -196,6 +196,7 @@ describe('mock flood alerts classified with the seeded alert configs', () => {
         hazardType: HazardType.floods,
         issuedAt,
         severity: alert.severity,
+        exposureAdminAreas: alert.exposure.adminAreas,
       });
 
       // Assert

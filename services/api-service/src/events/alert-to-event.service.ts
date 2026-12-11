@@ -38,6 +38,7 @@ export class AlertToEventService {
       hazardType: forecast.hazardType,
       issuedAt: forecast.issuedAt,
       severity: alert.severity,
+      exposureAdminAreas: alert.exposure.adminAreas,
     });
 
     if (classification.alertClass === null) {
@@ -196,6 +197,8 @@ export class AlertToEventService {
         severityKey: severity.severityKey,
         severityValue: severity.severityValue,
       })),
+      // Only startAt is used from historical alerts, which does not depend on exposure
+      exposureAdminAreas: [],
     });
   }
 

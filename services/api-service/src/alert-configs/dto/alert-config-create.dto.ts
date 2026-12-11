@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 
 import { ClassLevelDto } from '@api-service/src/alert-configs/dto/class-level.dto';
+import { ExposedHouseholdsTriggerDto } from '@api-service/src/alert-configs/dto/exposed-households-trigger.dto';
 import {
   AlertClass,
   AlertClassificationLevel,
@@ -89,4 +90,15 @@ export class AlertConfigCreateDto {
   @IsOptional()
   @IsString()
   public readonly triggerLeadTimeDuration?: string | null;
+
+  @ApiPropertyOptional({
+    type: ExposedHouseholdsTriggerDto,
+    nullable: true,
+    description:
+      'Extra trigger condition on the number of exposed households. Also used to show exposed households on events.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ExposedHouseholdsTriggerDto)
+  public readonly triggerExposedHouseholds?: ExposedHouseholdsTriggerDto | null;
 }

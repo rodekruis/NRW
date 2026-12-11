@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { Event } from '@prisma/client';
 
+import { AlertConfigsService } from '@api-service/src/alert-configs/alert-configs.service';
 import { FORECAST_SOURCE_DETAILS } from '@api-service/src/events/const/forecast-source-details.const';
 import {
   EventFloodsDetailsService,
@@ -45,6 +46,7 @@ describe('EventsService', () => {
   let service: EventsService;
   let repository: jest.Mocked<EventsRepository>;
   let floodsDetailsService: jest.Mocked<EventFloodsDetailsService>;
+  let alertConfigsService: jest.Mocked<AlertConfigsService>;
 
   beforeEach(async () => {
     const module = await Test.createTestingModule({
@@ -65,12 +67,18 @@ describe('EventsService', () => {
             buildDetails: jest.fn(),
           },
         },
+        {
+          provide: AlertConfigsService,
+          useValue: { getAverageHouseholdSizes: jest.fn() },
+        },
       ],
     }).compile();
 
     service = module.get(EventsService);
     repository = module.get(EventsRepository);
     floodsDetailsService = module.get(EventFloodsDetailsService);
+    alertConfigsService = module.get(AlertConfigsService);
+    alertConfigsService.getAverageHouseholdSizes.mockResolvedValue([]);
     repository.getRasterIdsForLatestAlerts.mockResolvedValue(new Map());
     floodsDetailsService.buildContext.mockResolvedValue(
       {} as unknown as FloodsDetailsContext,
@@ -203,6 +211,7 @@ describe('EventsService', () => {
                 layerName: LayerName.exposedPopulation,
                 total: null,
                 exposed: 500,
+                exposedHouseholds: null,
               },
             ],
           },
@@ -217,6 +226,7 @@ describe('EventsService', () => {
                 layerName: LayerName.exposedPopulation,
                 total: null,
                 exposed: 200,
+                exposedHouseholds: null,
               },
             ],
           },
@@ -229,10 +239,59 @@ describe('EventsService', () => {
                 layerName: LayerName.exposedPopulation,
                 total: null,
                 exposed: 300,
+                exposedHouseholds: null,
               },
             ],
           },
         ],
+      });
+    });
+
+    it('should return exposedHouseholds using the average household size of the country and hazard type', async () => {
+      // Arrange
+      const event = buildEvent({ id: 42, countryCodeIso3: 'UGA' });
+      repository.getEvents.mockResolvedValue([event]);
+      repository.getExposedAdminAreasForLatestAlerts.mockResolvedValue(
+        new Map([
+          [
+            42,
+            [
+              {
+                placeCode: 'UG101',
+                adminLevel: 3,
+                name: 'District X',
+                exposure: [
+                  { layerName: LayerName.exposedPopulation, exposed: 4501 },
+                ],
+              },
+            ],
+          ],
+        ]),
+      );
+      alertConfigsService.getAverageHouseholdSizes.mockResolvedValue([
+        {
+          countryCodeIso3: 'UGA',
+          hazardType: HazardType.drought,
+          averageHouseholdSize: 2,
+        },
+        {
+          countryCodeIso3: 'UGA',
+          hazardType: HazardType.floods,
+          averageHouseholdSize: 4.5,
+        },
+      ]);
+
+      // Act
+      const result = await service.getEvents({
+        viewTime: new Date('2026-03-25T12:00:00Z'),
+      });
+
+      // Assert
+      expect(result[0].exposedAdminAreas[3][0].exposure[0]).toEqual({
+        layerName: LayerName.exposedPopulation,
+        total: null,
+        exposed: 4501,
+        exposedHouseholds: 1000,
       });
     });
 

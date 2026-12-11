@@ -110,7 +110,12 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
             name: 'MW31001',
             adminLevel: 3,
             exposure: [
-              { layerName: 'exposedPopulation', exposed: 1000, total: null },
+              {
+                layerName: 'exposedPopulation',
+                exposed: 1000,
+                total: null,
+                exposedHouseholds: null,
+              },
             ],
           },
         ],
@@ -147,7 +152,12 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
             name: 'MW31001',
             adminLevel: 3,
             exposure: [
-              { layerName: 'exposedPopulation', exposed: 1000, total: null },
+              {
+                layerName: 'exposedPopulation',
+                exposed: 1000,
+                total: null,
+                exposedHouseholds: null,
+              },
             ],
           },
         ],
