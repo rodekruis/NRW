@@ -27,12 +27,11 @@ uv run python -m data_management.seed_data_management.flood.convert_flood_depth_
 
 `build_glofas_return_period_curves.py` builds `hazard/flood/glofas-return-period-curves/{ISO3}_glofas_{version}_return_period_curves.tif` in the seed repo from the [GloFAS auxiliary data](https://confluence.ecmwf.int/spaces/CEMS/pages/242067380/Auxiliary+Data) that ECMWF publishes. The flood pipeline uses them to turn the forecast discharge of each GloFAS cell into a return period.
 
-Each file has three bands on the GloFAS grid (0.05°), clipped to the country and its stations plus `--padding-degrees`:
+Each file has two bands on the GloFAS grid (0.05°), clipped to the country and its stations plus `--padding-degrees`:
 
 - `location` and `scale`: the Gumbel parameters `mu` and `sigma` of annual peak discharge (m³/s).
-- `upstream_area`: the upstream area (m²).
 
-The station thresholds in `glofas-stations/` lie on the v4 curve of each station's cell, so curves and thresholds must stay on the same GloFAS version. To add a version, add its global files to `GLOBAL_FILES_BY_GLOFAS_VERSION` and set `GLOFAS_VERSION` in `pipelines/flood/constants.py`.
+The station thresholds in `glofas-stations/` lie on the curve of each station's cell, so curves and thresholds must stay on the same GloFAS version. To add a version, add its global files to `GLOBAL_FILES_BY_GLOFAS_VERSION` and set `GLOFAS_VERSION` in `pipelines/flood/constants.py`.
 
 Where files go:
 

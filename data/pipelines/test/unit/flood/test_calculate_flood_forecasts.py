@@ -181,7 +181,6 @@ def _make_data_provider(
             GlofasReturnPeriodCurves(
                 location=np.full((2, 2), _GUMBEL_LOCATION),
                 scale=np.full((2, 2), _GUMBEL_SCALE),
-                upstream_area=np.full((2, 2), 1e10),
                 transform=from_origin(_WEST, _NORTH, _CELL_SIZE, _CELL_SIZE),
                 crs=DEFAULT_CRS,
             ),

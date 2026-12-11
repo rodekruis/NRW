@@ -14,8 +14,8 @@ WATER_DISCHARGE_HIGH_PERCENTILE = 90
 
 # --- Flood footprint: a return period per GloFAS cell ---
 
-# Version of the return period curves. ECMWF has not published the v5 curves yet.
-GLOFAS_VERSION = "v4"
+# Version of the return period curves; the same as the forecast and the station thresholds.
+GLOFAS_VERSION = "v5"
 
 # Cells with a flatter curve do not drive the footprint: on such a curve, even no water reads as a
 # flood. They take the return period of the nearest cell that does drive.

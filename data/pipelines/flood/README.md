@@ -42,7 +42,7 @@ The station decides whether there is an alert. The footprint of that alert comes
 
 The footprint is computed inside the alert's admin areas. There is no alert when the footprint is empty, or when even the highest flood map shows no flooding there because the flood maps do not cover the area. Without a gridded forecast on the grid of the curves, as with the mock forecasts, the whole area takes the station's return period.
 
-The curves (`mu`, `sigma` and upstream area per cell, for `GLOFAS_VERSION`; the upstream area is not used yet) are per-country files in the seed repo, built with `data_management/seed_data_management/flood/build_glofas_return_period_curves.py`.
+The curves (`mu` and `sigma` per cell, for `GLOFAS_VERSION`) are per-country files in the seed repo, built with `data_management/seed_data_management/flood/build_glofas_return_period_curves.py`.
 
 ## GloFAS discharge data
 

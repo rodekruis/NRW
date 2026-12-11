@@ -22,7 +22,6 @@ from shapely.geometry import box
 
 _FLOOD_MAP_NODATA = 0.0
 _MAXIMUM_RETURN_PERIOD = 500.0
-_UPSTREAM_AREA = 1e10
 # Two GloFAS cells of 1 degree, west and east, under a flood map of 2 x 4 pixels of 0.5 degree.
 _CELL_TRANSFORM = from_origin(0, 1, 1, 1)
 _FLOOD_MAP_TRANSFORM = from_origin(0, 1, 0.5, 0.5)
@@ -80,7 +79,6 @@ def _make_curves(
     return GlofasReturnPeriodCurves(
         location=np.array([[1000.0, 1000.0]]),
         scale=np.array([scale]),
-        upstream_area=np.full((1, 2), _UPSTREAM_AREA),
         transform=_CELL_TRANSFORM,
         crs=DEFAULT_CRS,
     )
