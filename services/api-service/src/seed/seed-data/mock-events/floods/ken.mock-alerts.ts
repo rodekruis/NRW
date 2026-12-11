@@ -11,15 +11,15 @@ export function buildKenyaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'ATHI MUNYU (3DA02)',
       centroid: { latitude: -3.1789, longitude: 39.3795 },
       stationThresholds: {
-        1.5: 150.33,
-        2: 218.42,
-        5: 385.99,
-        10: 496.93,
-        20: 603.35,
-        50: 741.1,
-        100: 844.33,
-        200: 947.18,
-        500: 1082.87,
+        1.5: 151.77,
+        2: 219.57,
+        5: 386.4,
+        10: 496.87,
+        20: 602.82,
+        50: 739.98,
+        100: 842.75,
+        200: 945.15,
+        500: 1080.25,
       },
       exposure: {
         adminAreas: [
@@ -154,8 +154,8 @@ export function buildKenyaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G5142',
-            medianDischarge: 597.91,
-            onset: { startDay: 1, dischargeBeforeStart: 135.36 },
+            medianDischarge: 597.41,
+            onset: { startDay: 1, dischargeBeforeStart: 136.66 },
           }),
         ],
         rasters: [
