@@ -460,11 +460,11 @@ describe('raster-colorization.helper', () => {
   describe('colorizeGrayscalePng (fixed scale mode)', () => {
     it('should color flood depth by fixed metre cut-offs, independent of the raster max', () => {
       // Arrange
-      // Grey levels for 0.1 m, 1 m and 3 m on the pipeline's 0-10 m scale (depth / 10 * 254 + 1).
+      // Grey levels for 0.08 m, 0.16 m, 0.35 m, 0.98 m and 3 m on the pipeline's 0-10 m scale (depth / 10 * 254 + 1).
       const input = createGrayscalePng({
-        width: 3,
+        width: 5,
         height: 1,
-        values: [4, 26, 77],
+        values: [3, 5, 10, 26, 77],
       });
 
       // Act
@@ -481,8 +481,10 @@ describe('raster-colorization.helper', () => {
         return [r, g, b, a];
       };
       expect(readRgba(0)).toEqual(palette[0]);
-      expect(readRgba(1)).toEqual(palette[2]);
-      expect(readRgba(2)).toEqual(palette[4]);
+      expect(readRgba(1)).toEqual(palette[1]);
+      expect(readRgba(2)).toEqual(palette[2]);
+      expect(readRgba(3)).toEqual(palette[3]);
+      expect(readRgba(4)).toEqual(palette[4]);
     });
   });
 
