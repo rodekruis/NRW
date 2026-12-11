@@ -1,4 +1,4 @@
--- GloFAS v5 station thresholds from ECMWF's published threshold maps, as in the seed data; replaces the values computed by NRW (AB#45891).
+-- GloFAS v5 station thresholds from ECMWF's published threshold maps, as in the seed data; replaces the values computed by NRW (AB#46167).
 -- Prisma does not rerun an applied migration: once deployed, change thresholds with a new migration.
 
 -- G6110 and G1344 lay on a cell boundary; the forecast is read from the eastern cell, so they move to its centre to get that cell's thresholds.
