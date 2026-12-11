@@ -13,6 +13,9 @@ from data_management.seed_data_management.admin_areas.admin_area_dataset_helpers
     Bounds,
     get_country_bounds,
 )
+from data_management.seed_data_management.flood.flood_seed_config import (
+    FLOOD_DEEPEST_ADMIN_LEVELS,
+)
 from data_management.seed_data_management.load_lakes import load_lake_geometries
 from rasterio.features import geometry_mask
 from rasterio.io import DatasetReader
@@ -20,7 +23,7 @@ from rasterio.merge import merge
 from rasterio.profiles import Profile
 from shapely.geometry import box, shape
 from shapely.geometry.base import BaseGeometry
-from shared.data_helpers import get_seed_data_repo_path, target_countries_iso_a3
+from shared.data_helpers import get_seed_data_repo_path
 from shared.download_helpers import download_file
 
 # When rebuilding from a new version, also update the flood hazard maps entry in api-service FORECAST_SOURCE_DETAILS.
@@ -75,7 +78,7 @@ def main() -> None:
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--countries", nargs="+", default=sorted(target_countries_iso_a3)
+        "--countries", nargs="+", default=sorted(FLOOD_DEEPEST_ADMIN_LEVELS)
     )
     parser.add_argument(
         "--return-periods", nargs="+", type=int, default=DEFAULT_RETURN_PERIODS

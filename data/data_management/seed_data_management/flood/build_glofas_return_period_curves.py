@@ -11,6 +11,9 @@ from data_management.seed_data_management.admin_areas.admin_area_dataset_helpers
     Bounds,
     get_country_bounds,
 )
+from data_management.seed_data_management.flood.flood_seed_config import (
+    FLOOD_DEEPEST_ADMIN_LEVELS,
+)
 from pipelines.constants import DEFAULT_CRS
 from pipelines.flood.constants import GLOFAS_VERSION
 from pipelines.infra.data_types.glofas_return_period_curves import (
@@ -18,7 +21,7 @@ from pipelines.infra.data_types.glofas_return_period_curves import (
     GlofasReturnPeriodCurves,
 )
 from rasterio.transform import from_origin
-from shared.data_helpers import get_seed_data_repo_path, target_countries_iso_a3
+from shared.data_helpers import get_seed_data_repo_path
 from shared.download_helpers import download_file
 
 # Linked from https://confluence.ecmwf.int/spaces/CEMS/pages/242067380/Auxiliary+Data
@@ -92,7 +95,7 @@ def main() -> None:
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--countries", nargs="+", default=sorted(target_countries_iso_a3)
+        "--countries", nargs="+", default=sorted(FLOOD_DEEPEST_ADMIN_LEVELS)
     )
     parser.add_argument(
         "--glofas-version",

@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
-from shared.data_helpers import get_seed_data_repo_path, target_countries_iso_a3
+from shared.data_helpers import get_seed_data_repo_path
 from shared.download_helpers import download_object
 from shared.image_helpers import geotiff_to_rgba_data_array
 
@@ -26,6 +26,7 @@ WORLDPOP_RELEASE = "R2025A"
 WORLDPOP_YEAR = "2026"  # TODO: should we dynamically update this somehow?
 WORLDPOP_VERSION = "v1"
 WORLDPOP_RESOLUTION = "100m"
+POPULATION_RASTER_COUNTRIES = ("ETH", "KEN", "MWI", "PHL", "UGA", "ZMB")
 BASE_URL = (
     "https://data.worldpop.org/GIS/Population/Global_2015_2030/"
     f"{WORLDPOP_RELEASE}/{WORLDPOP_YEAR}/"
@@ -54,7 +55,8 @@ if __name__ == "__main__":
 
     # Dictionary of export file names, with the source URL
     urls = {
-        f"{country}_population": get_url(country) for country in target_countries_iso_a3
+        f"{country}_population": get_url(country)
+        for country in POPULATION_RASTER_COUNTRIES
     }
     for name, url in urls.items():
         # Download the raw file
