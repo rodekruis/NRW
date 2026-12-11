@@ -16,15 +16,15 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'KelongwaSchool60334550',
       centroid: { latitude: -13.7423, longitude: 26.2397 },
       stationThresholds: {
-        1.5: 360.5,
-        2: 422.62,
-        5: 575.49,
-        10: 676.7,
-        20: 773.79,
-        50: 899.45,
-        100: 993.62,
-        200: 1087.45,
-        500: 1211.23,
+        1.5: 228.15,
+        2: 276.46,
+        5: 395.34,
+        10: 474.05,
+        20: 549.55,
+        50: 647.27,
+        100: 720.5,
+        200: 793.47,
+        500: 889.73,
       },
       // Forecast range dips well below RP10, so only part of the runs exceed it → 'low' (see mock-flood-alerts.spec.ts)
       exposure: {
@@ -166,8 +166,8 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1323',
-            medianDischarge: 725.24,
-            onset: { startDay: 4, dischargeBeforeStart: 324.45 },
+            medianDischarge: 508.05,
+            onset: { startDay: 4, dischargeBeforeStart: 205.34 },
           }),
         ],
         rasters: [
@@ -188,15 +188,15 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'Senanga60370001',
       centroid: { latitude: -16.4761, longitude: 24.0977 },
       stationThresholds: {
-        1.5: 2760.73,
-        2: 3093.83,
-        5: 3913.57,
-        10: 4456.31,
-        20: 4976.92,
-        50: 5650.79,
-        100: 6155.76,
-        200: 6658.9,
-        500: 7322.68,
+        1.5: 1720.11,
+        2: 2012.35,
+        5: 2731.56,
+        10: 3207.73,
+        20: 3664.49,
+        50: 4255.72,
+        100: 4698.77,
+        200: 5140.19,
+        500: 5722.57,
       },
       // Forecast range dips below RP10, so only part of the runs exceed it → 'medium' on the first days,
       // 'low' later as the range widens (see mock-flood-alerts.spec.ts)
@@ -603,8 +603,8 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1361',
-            medianDischarge: 4716.61,
-            onset: { startDay: 2, dischargeBeforeStart: 2484.66 },
+            medianDischarge: 3395.1,
+            onset: { startDay: 2, dischargeBeforeStart: 1548.1 },
             // Slightly narrower than default, to keep the last day above ZMB's minimum exceedance probability
             rangeScale: 0.9,
           }),
@@ -627,15 +627,15 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'ItezhiTezhi',
       centroid: { latitude: -16.1792, longitude: 26.8679 },
       stationThresholds: {
-        1.5: 814.79,
-        2: 1122.82,
-        5: 1880.88,
-        10: 2382.78,
-        20: 2864.21,
-        50: 3487.38,
-        100: 3954.35,
-        200: 4419.63,
-        500: 5033.46,
+        1.5: 481.81,
+        2: 613.94,
+        5: 939.13,
+        10: 1154.43,
+        20: 1360.95,
+        50: 1628.28,
+        100: 1828.6,
+        200: 2028.19,
+        500: 2291.51,
       },
       exposure: {
         adminAreas: [
@@ -1442,7 +1442,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1352',
-            medianDischarge: 2623.5,
+            medianDischarge: 1271.06,
           }),
         ],
         rasters: [
@@ -1463,15 +1463,15 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'ChungaRanch',
       centroid: { latitude: -9.8916, longitude: 31.7377 },
       stationThresholds: {
-        1.5: 214.58,
-        2: 255.34,
-        5: 355.65,
-        10: 422.07,
-        20: 485.78,
-        50: 568.24,
-        100: 630.04,
-        200: 691.61,
-        500: 772.84,
+        1.5: 145.07,
+        2: 180.93,
+        5: 269.18,
+        10: 327.61,
+        20: 383.66,
+        50: 456.21,
+        100: 510.57,
+        200: 564.74,
+        500: 636.2,
       },
       exposure: {
         adminAreas: [
@@ -1582,9 +1582,9 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1265',
-            medianDischarge: 453.92,
+            medianDischarge: 355.63,
             // Starts at exactly the ZMB trigger lead time (P7D), so that it triggers
-            onset: { startDay: 7, dischargeBeforeStart: 193.12 },
+            onset: { startDay: 7, dischargeBeforeStart: 130.56 },
             // Narrower than default, to stay above ZMB's high exceedance probability (80%)
             rangeScale: 0.5,
           }),

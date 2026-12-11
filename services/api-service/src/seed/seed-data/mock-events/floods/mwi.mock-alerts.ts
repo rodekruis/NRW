@@ -12,15 +12,15 @@ export function buildMalawiFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'Chikwawa',
       centroid: { latitude: -16.0636, longitude: 34.7915 },
       stationThresholds: {
-        1.5: 1756.65,
-        2: 2031.18,
-        5: 2706.8,
-        10: 3154.11,
-        20: 3583.19,
-        50: 4138.59,
-        100: 4554.78,
-        200: 4969.45,
-        500: 5516.53,
+        1.5: 1458.61,
+        2: 1613.44,
+        5: 1994.46,
+        10: 2246.73,
+        20: 2488.72,
+        50: 2801.94,
+        100: 3036.66,
+        200: 3270.52,
+        500: 3579.05,
       },
       exposure: {
         adminAreas: [
@@ -65,9 +65,9 @@ export function buildMalawiFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G5694',
-            medianDischarge: 3860.89,
+            medianDischarge: 2645.33,
             // Starts at exactly the MWI trigger lead time (P6D), so that it triggers (asserted in e2e/nrw/tests/Alerts.spec.ts)
-            onset: { startDay: 6, dischargeBeforeStart: 1580.98 },
+            onset: { startDay: 6, dischargeBeforeStart: 1312.75 },
           }),
         ],
         rasters: [
