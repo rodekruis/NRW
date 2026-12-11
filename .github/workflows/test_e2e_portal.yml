@@ -7,9 +7,18 @@ name: 'Test: E2E (Portal)'
 
 permissions:
   contents: read
+  pull-requests: read
 
 on:
   workflow_dispatch:
+    inputs:
+      go-web-app-ref:
+        description: 'go-web-app branch, tag or commit to test against'
+        required: false
+        default: 'nrw-develop'
+  merge_group:
+    types: [checks_requested]
+  pull_request:
 
 env:
   e2eTestsPath: './e2e'
@@ -110,28 +119,62 @@ jobs:
         run: |
           cp services/.env.example services/.env
 
-      - name: Run Services with Docker
+      # Start the services in the background, so the frontend build and the
+      # Playwright install can run meanwhile. "Wait for the services" collects the result.
+      - name: Start Services with Docker (in background)
         run: |
-          npm run start:services:ci:production
+          (npm run start:services:ci:production > services-start-logs.txt 2>&1; echo $? > services-start-exit-code.txt) &
 
-      - name: Run database migrations
-        working-directory: ./services
+      # A pull request can test against another go-web-app ref with a line "go-web-app-ref: <ref>" in its body.
+      # The body is read at run time, so re-running the job picks up an edited body.
+      - name: Determine go-web-app ref
+        id: go-web-app-ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DISPATCH_REF: ${{ inputs.go-web-app-ref }}
         run: |
-          docker compose exec api-service npm run prisma:migrate:deploy
+          ref="nrw-develop"
+          if [ -n "$DISPATCH_REF" ]; then
+            ref="$DISPATCH_REF"
+          elif [ -n "$PR_NUMBER" ]; then
+            body=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+            override=$(printf '%s\n' "$body" | tr -d '\r' | sed -n 's/^[[:space:]]*go-web-app-ref:[[:space:]]*\(.*\)$/\1/p' | head -n 1 | sed 's/[[:space:]]*$//')
+            if [ -n "$override" ]; then
+              ref="$override"
+            fi
+          fi
+          if ! printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+            echo "::error::Invalid go-web-app ref: $ref"
+            exit 1
+          fi
+          echo "Using go-web-app ref: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       - name: Clone go-web-app
+        id: go-web-app
         uses: actions/checkout@v7
         with:
           repository: rodekruis/go-web-app
-          ref: nrw-develop
+          ref: ${{ steps.go-web-app-ref.outputs.ref }}
           path: ${{ env.goWebAppPath }}
 
+      # The build only depends on the go-web-app commit and the APP_* variables in this workflow.
+      - name: Restore go-web-app build from cache
+        id: go-web-app-build-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.goWebAppPath }}/build
+          key: go-web-app-build-${{ steps.go-web-app.outputs.commit }}-${{ hashFiles('.github/workflows/test_e2e_portal.yml') }}
+
       - name: Set up pnpm (for the frontend)
+        if: steps.go-web-app-build-cache.outputs.cache-hit != 'true'
         uses: pnpm/action-setup@v6
         with:
           package_json_file: ${{ env.goWebAppPath }}/package.json
 
       - name: Set up Node.js for go-web-app
+        if: steps.go-web-app-build-cache.outputs.cache-hit != 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '${{ env.goWebAppPath }}/.nvmrc'
@@ -139,24 +182,38 @@ jobs:
           cache-dependency-path: '${{ env.goWebAppPath }}/pnpm-lock.yaml'
 
       - name: Install go-web-app dependencies
+        if: steps.go-web-app-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.goWebAppPath }}
         env:
           FONTAWESOME_API_KEY: ${{ secrets.FONTAWESOME_API_KEY }}
         run: pnpm install --frozen-lockfile
 
       - name: Build go-web-app
+        if: steps.go-web-app-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.goWebAppPath }}
         run: pnpm build
 
+      # A static server, so a cached build does not need the go-web-app dependencies.
       - name: Serve the frontend
-        working-directory: ${{ env.goWebAppPath }}
+        working-directory: ${{ env.e2eTestsPath }}
         run: |
-          pnpm preview --port 5173 --strictPort --host 0.0.0.0 > frontend-logs.txt 2>&1 &
+          npx --yes serve@14 ../${{ env.goWebAppPath }}/build --single --listen tcp://0.0.0.0:5173 > ../${{ env.goWebAppPath }}/frontend-logs.txt 2>&1 &
 
       - name: Install E2E-Tests runtime-dependencies
         working-directory: ${{ env.e2eTestsPath }}
         run: |
           npx playwright install chromium --with-deps --no-shell
+
+      - name: Wait for the services
+        run: |
+          timeout 600s sh -c 'until [ -f services-start-exit-code.txt ]; do echo "Waiting for the services to be running..."; sleep 5; done'
+          cat services-start-logs.txt
+          exit "$(cat services-start-exit-code.txt)"
+
+      - name: Run database migrations
+        working-directory: ./services
+        run: |
+          docker compose exec api-service npm run prisma:migrate:deploy
 
       - name: Wait for the frontend
         run: |

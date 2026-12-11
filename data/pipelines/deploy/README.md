@@ -49,20 +49,23 @@ flowchart LR
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Scheduled run                 | `daily_pipeline_scheduler` in [function/function_app.py](function/function_app.py) (production only)                                                                                      | Daily at 12:00 UTC; one job per hazard in `SCHEDULED_HAZARD_TYPES` (now: floods) |
 | Manual run                    | `manual_pipeline_scheduler` route in [function/function_app.py](function/function_app.py) (test and staging only), called by [function/run_pipeline_job.sh](function/run_pipeline_job.sh) | By hand, see [operations.md](operations.md#manually-starting-a-job)              |
+| Re-run of a job               | `pipeline_job_rerun` route in [function/function_app.py](function/function_app.py) (all environments), called by [function/rerun_pipeline_job.sh](function/rerun_pipeline_job.sh)         | By hand, see [operations.md](operations.md#re-running-a-job)                     |
 | Publish pipeline image        | `.github/workflows/publish_<env>_pipeline_docker_image.yml` → [build-and-push-image.sh](build-and-push-image.sh)                                                                          | See [CI/CD](#cicd)                                                               |
 | Deploy scheduler Function App | `.github/workflows/deploy_<env>_pipeline_scheduler.yml`                                                                                                                                   | See [CI/CD](#cicd)                                                               |
 
 ## Files in this folder
 
-| File                                                                                             | Purpose                                                                                                                |
-| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| [Dockerfile](Dockerfile)                                                                         | Image run by the Batch tasks. Build context is `data/`. YAML configs are baked in, so config changes need a new image. |
-| [build-and-push-image.sh](build-and-push-image.sh)                                               | Builds and pushes the image (`test`, `staging`) or promotes `staging` to `production`. Used by the publish workflows.  |
-| [function/function_app.py](function/function_app.py)                                             | Timer trigger (production) or Entra-protected HTTP route (test, staging) of the scheduler Function App.                |
-| [function/batch_client.py](function/batch_client.py)                                             | Builds and submits the Batch job and container task. Shared by scheduled and manual runs, so both behave the same.     |
-| [function/pipeline_run_request.py](function/pipeline_run_request.py)                             | Validates the optional JSON body of the manual run route.                                                              |
-| [function/run_pipeline_job.sh](function/run_pipeline_job.sh)                                     | Starts a manual run on test or staging through the HTTP route.                                                         |
-| [function/requirements.txt](function/requirements.txt), [function/host.json](function/host.json) | Function App packaging.                                                                                                |
+| File                                                                                             | Purpose                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Dockerfile](Dockerfile)                                                                         | Image run by the Batch tasks. Build context is `data/`. YAML configs are baked in, so config changes need a new image.                                                                   |
+| [build-and-push-image.sh](build-and-push-image.sh)                                               | Builds and pushes the image (`test`, `staging`) or promotes `staging` to `production`. Used by the publish workflows.                                                                    |
+| [function/function_app.py](function/function_app.py)                                             | Timer trigger (production) or Entra-protected manual run route (test, staging), plus the Entra-protected re-run route, of the scheduler Function App.                                    |
+| [function/batch_client.py](function/batch_client.py)                                             | Builds and submits the Batch job and container task. Shared by scheduled, manual and re-runs, so all behave the same. Reads the pipeline command back from an existing job for a re-run. |
+| [function/pipeline_run_request.py](function/pipeline_run_request.py)                             | Validates the optional JSON body of the manual run route.                                                                                                                                |
+| [function/run_pipeline_job.sh](function/run_pipeline_job.sh)                                     | Starts a manual run on test or staging through the HTTP route.                                                                                                                           |
+| [function/rerun_pipeline_job.sh](function/rerun_pipeline_job.sh)                                 | Re-runs an existing Batch job of any environment through the re-run route.                                                                                                               |
+| [function/pipeline_job_common.sh](function/pipeline_job_common.sh)                               | Login, settings and HTTP helpers shared by the two scripts above.                                                                                                                        |
+| [function/requirements.txt](function/requirements.txt), [function/host.json](function/host.json) | Function App packaging.                                                                                                                                                                  |
 
 ## Environments
 
@@ -74,7 +77,7 @@ flowchart LR
 | Batch account / pool                         | `nrwbatchtest` / `nrwbatchtestpool` | `nrwbatchtest` / `nrwbatchstagingpool` | `nrwbatchprod` / `nrwbatchprodpool` |
 | Storage account (container `nrw-data-cache`) | `nrwbatchtest`                      | `nrwbatchstaging`                      | `nrwbatchprod`                      |
 | Application Insights                         | `nrw-batch-scheduler-test`          | `nrw-batch-scheduler-staging`          | `nrw-batch-scheduler-prod`          |
-| Environment name for the manual run scripts  | `test`                              | `staging`                              | N/A                                 |
+| Environment name for the manual run scripts  | `test`                              | `staging`                              | `prod` (re-run script only)         |
 
 Test and staging share their Batch, storage, Key Vault and Application Insights resources. They differ only in their scheduler Function App, whose settings (environment, API URL, API key) are passed on to the job, and in the image tag.
 
@@ -87,7 +90,8 @@ Test and staging share their Batch, storage, Key Vault and Application Insights 
 - `DATA_CACHE_DIR` is a blobfuse mount of the `nrw-data-cache` blob container, so downloads and intermediate files are kept between runs.
 - A failed task is not retried by Batch. Retries happen inside the pipeline, e.g. for downloads and for countries that failed to load their data.
 - A task is stopped after 10 hours.
-- On completion, the task's `stdout.txt` and `stderr.txt` are uploaded to `nrw-data-cache/task-logs/<hazard>/<job-id>/`.
+- Before submitting a job, the scheduler creates a `job-<lowercase-job-id>` output container in the account identified by `BATCH_TASK_LOGS_STORAGE_ACCOUNT_URL` (the Blob service endpoint, ending in `/`). On completion, Batch uploads `stdout.txt` and `stderr.txt` under `<task-id>/$TaskLog/`. Names that are not valid container names use the [Batch File Conventions](https://learn.microsoft.com/en-us/dotnet/api/overview/azure/microsoft.azure.batch.conventions.files-readme#conventions) hash form.
+- The storage account must be linked to the Batch account for portal discovery. Container creation failures prevent job submission.
 
 ### Blob storage retention
 
@@ -99,9 +103,11 @@ The pipeline writes to these prefixes under `DATA_CACHE_DIR` (see `pipelines/inf
 | `glofas/country_split/{forecast_date}/`       | Country-split GloFAS data                | No limit  |
 | `glofas/country_split_alert/{forecast_date}/` | Country-split data that triggered alerts | No limit  |
 | `glofas/country_mock_data/{country}/`         | Mock GloFAS data for `--mock` runs       | No limit  |
-| `task-logs/{hazard_type}/{job_id}/`           | Batch task stdout/stderr                 | 90 days   |
+| `task-logs/{hazard_type}/{job_id}/`           | Legacy Batch task stdout/stderr          | 90 days   |
 
 A daily set of global GloFAS downloads is about 50 files of about 600 MB each (about 30 GB). The pipeline loads one file at a time, so it needs about 0.6–1 GB of working memory for them.
+
+To run the scheduler tests, install `function/requirements.txt` and `pytest` in a Python environment, then run `PYTHONPATH=function python -m pytest tests/` from this directory.
 
 ## CI/CD
 
@@ -116,7 +122,8 @@ Production does not build a new image, but copies whatever `pipelines:staging` h
 
 ## Logging and alerts
 
-- Pipeline logs go to the environment's Application Insights component with role name `nrw-pipeline`. Each log message starts with a tag (`tag_<name>`, see `LogTag` in `pipelines/infra/utils/nrw_logger.py`) and a live-or-mock marker (`data_live` / `data_mock`). The run origin (`scheduled`, `manual`, `local`) is in `customDimensions.run_origin`.
+- Pipeline logs go to the environment's Application Insights component with role name `nrw-pipeline`. NRW-tagged messages include a tag (`tag_<name>`, see `LogTag` in `pipelines/infra/utils/nrw_logger.py`), a live-or-mock marker (`data_live` / `data_mock`), and structured run origin, Batch job ID, hazard type and country code when available.
+- When Application Insights is enabled, Azure SDK HTTP request/response INFO logs and Azure Monitor/OpenTelemetry internal INFO logs are suppressed in both Batch task output and Application Insights, because they're noisy and recursive. Warnings and errors remain visible. The HTTP logger is shared by Azure SDK clients, so this also suppresses their HTTP INFO logs.
 - The Application Insights components are backed by the shared `nrw-app-law` Log Analytics workspace, so pipeline and backend logs can be queried together.
 - A metric alert on each Batch account emails the team when a task fails.
 

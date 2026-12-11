@@ -4,7 +4,7 @@ How to start, monitor and debug pipeline jobs in Azure. See the [deployment READ
 
 ## Manually starting a job
 
-`function/run_pipeline_job.sh` starts a one-off run on the `test` or `staging` environment. It calls the `POST /api/pipeline-jobs` route of the environment's scheduler Function App, which submits the Batch job(s) with its own settings and managed identity. Logs of these jobs have run origin `manual`. In production, jobs are only started by the daily schedule.
+`function/run_pipeline_job.sh` starts a one-off run on the `test` or `staging` environment. It calls the `POST /api/pipeline-jobs` route of the environment's scheduler Function App, which submits the Batch job(s) with its own settings and managed identity. Logs of these jobs have run origin `manual`. In production, new runs are only started by the daily schedule; to repeat a production job, see [Re-running a job](#re-running-a-job).
 
 ### Prerequisites
 
@@ -15,6 +15,8 @@ How to start, monitor and debug pipeline jobs in Azure. See the [deployment READ
 ```zsh
 brew update && brew install azure-cli
 ```
+
+> Note: the Easy Auth configs of the Azure Function Apps need to trust 04b07795-8ddb-461a-bbee-02f9e1bf7b46, the client ID of the Azure CLI application.
 
 ### Starting a run
 
@@ -36,18 +38,40 @@ All options are optional. `--environment` defaults to `test`. Without the other 
 
 The script prints the IDs of the submitted Batch jobs.
 
-## Re-running a failed production job
+## Re-running a job
 
-The manual route is not available in production, but the daily timer function can be triggered by hand:
+`function/rerun_pipeline_job.sh` re-runs an existing Batch job, e.g. a failed scheduled job in production. It calls the `POST /api/pipeline-jobs/<job-id>/rerun` route of the environment's scheduler Function App, which is available in all environments. The Function App looks up the job in its Batch account and submits a new job with the same pipeline command: the same hazard, config, mock and countries.
 
-1. Check in the Batch account that the earlier job really failed (see [Checking job status](#checking-job-status)). A re-run starts a new job and does not resume the failed one, so re-running a job that is still running or succeeded processes the same data twice.
-2. In the Azure Portal, open the production scheduler Function App (`nrw-batch-scheduler-prod`) → **Functions** → `daily_pipeline_scheduler` → **Code + Test** → **Test/Run** → **Run**. This needs Contributor access on the Function App.
-3. Open the new job in the Batch account to follow it.
+The new job:
 
-Limitations:
+- gets its own job ID (`nrw-<hazard>-<yyyymmdd-HHMMSS>` of the moment of the re-run) and its own task log container;
+- uses the current Function App settings and Key Vault secrets, and the current `pipelines:<NRW_ENVIRONMENT>` image;
+- has run origin `manual`, so it can be told apart from the regular daily run in the logs.
 
-- It submits exactly the jobs of the daily schedule, with live data. You cannot select a hazard or country.
-- The run has run origin `scheduled`, like the regular daily run. Note the time of the re-run to tell the two apart in the logs.
+It does not resume the original job. Check in the Batch account that the original job really failed (see [Checking job status](#checking-job-status)): re-running a job that is still running or succeeded processes the same data twice.
+
+The route only accepts jobs that this scheduler submitted on the environment's own pool, with a pipeline command it would build identically. Otherwise it returns `422`; an unknown job ID returns `404`. It refuses all requests (`503`) while Easy Auth is not enabled on the Function App.
+
+### Prerequisites
+
+The same as for [manually starting a job](#prerequisites), with `NRW_SCHEDULER_PROD_CLIENT_ID` set for production.
+
+### Re-running
+
+From `data/pipelines/deploy/`:
+
+```bash
+./function/rerun_pipeline_job.sh --job-id <job-id> [--environment prod|staging|test]
+```
+
+`--environment` defaults to `prod`. For example:
+
+```bash
+# Re-run a failed scheduled floods job in production
+./function/rerun_pipeline_job.sh --job-id nrw-floods-20261124-120000
+```
+
+The script prints the ID of the new Batch job and of the job it re-ran.
 
 ## Checking job status
 
@@ -73,13 +97,27 @@ union traces, exceptions
 | order by timestamp asc
 ```
 
-Each pipeline log message starts with a tag (`tag_<name>`, see `LogTag` in `pipelines/infra/utils/nrw_logger.py`) and a live-or-mock marker (`data_live` / `data_mock`). The run origin (`scheduled`, `manual`, `local`) is in `customDimensions.run_origin`. For example, all logs of scheduled live runs:
+NRW-tagged pipeline messages start with a tag (`tag_<name>`, see `LogTag` in `pipelines/infra/utils/nrw_logger.py`) and a live-or-mock marker (`data_live` / `data_mock`). They include `customDimensions.run_origin` (`scheduled`, `manual`, `local`) and, when available, `job_id`, `hazard_type` and `country_code`. The job ID comes from Batch; local runs omit it. Hazard is available after loading the config and while processing the forecast; country is set only for a particular country's processing or failure. Startup, final summary, job-wide, third-party and older messages may therefore lack some or all of these fields.
+
+For example, all logs of scheduled live runs:
 
 ```kusto
 traces
 | where message has "data_live"
 | where customDimensions.run_origin == "scheduled"
 | order by timestamp desc
+```
+
+For a specific Batch job:
+
+```kusto
+traces
+| where cloud_RoleName == "nrw-pipeline"
+| where tostring(customDimensions.job_id) == "nrw-floods-20261124-120000"
+| project timestamp, severityLevel, message,
+          hazard = tostring(customDimensions.hazard_type),
+          country = tostring(customDimensions.country_code)
+| order by timestamp asc
 ```
 
 ### Which countries ran for a hazard
@@ -113,7 +151,7 @@ traces
 | order by lastStatus desc, country asc
 ```
 
-The `Errors for '<country>'` log line does not include the hazard. If several hazards ran in the lookback period, narrow it down to the run you are interested in.
+The query above also works for older logs. The `Errors for '<country>'` message does not include the hazard; newer tagged records have it in `customDimensions.hazard_type`. If several hazards ran in the lookback period, narrow the query down to the run you are interested in.
 
 ### Pipeline and backend logs together
 
@@ -154,7 +192,8 @@ To get new queries quickly, ask an LLM: select an existing query, add `pipelines
 The task's `stdout.txt` and `stderr.txt` contain all output of a job, including output that never reaches Application Insights, such as crashes during startup.
 
 - While the job runs, and shortly after: in the Batch account under **Jobs → job → task**.
-- After completion: in the environment's storage account, container `nrw-data-cache`, under `task-logs/<hazard>/<job-id>/`. These are kept for 90 days.
+- After completion: open **Saved logs** on the task. The files are in the Batch-linked storage account under `job-<lowercase-job-id>/<task-id>/$TaskLog/` (or the convention's hashed container name when needed). The scheduler must have permission to create containers, and the node identity must be able to upload to them. Configure retention separately for these containers.
+- Older runs remain in `nrw-data-cache/task-logs/<hazard>/<job-id>/`, subject to the existing 90-day retention rule; they are not automatically moved.
 
 ## Getting data for local debugging
 
@@ -198,3 +237,4 @@ The email only says that a task failed, not why: check the logs above. The alert
 | Task ends with exit code 137                    | The pipeline ran out of memory on the node.                                                                                                                                                                                              |
 | Task is terminated after 10 hours               | The task hit its maximum run time (`TASK_MAX_WALL_CLOCK_TIME` in [batch_client.py](function/batch_client.py)).                                                                                                                           |
 | Manual run script fails with a permission error | Check the [prerequisites](#prerequisites) for the target environment.                                                                                                                                                                    |
+| Re-run script fails with `503`                  | Easy Auth is not enabled on the scheduler Function App, so the re-run route refuses all requests. Enable Entra ID authentication, limited to the developer group.                                                                        |

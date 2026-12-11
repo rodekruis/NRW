@@ -9,6 +9,7 @@ Per country and return period, it:
 1. Selects the JRC tiles intersecting the country's adm0 bounding box (via `tile_extents.geojson`).
 2. Merges the `_depth.tif` tiles, cropped to that bounding box.
 3. Masks lakes from [HydroLAKES](https://www.hydrosheds.org/products/hydrolakes) as nodata (`-9999`).
+4. Masks JRC's permanent-water fill as nodata: pixels where the `Permanent_WaterBodies` tile is `1` and the depth is exactly 1.00 m. JRC writes that constant on permanent water where its flood model has no depth, so it is a placeholder and not a flood depth. Modelled depths on permanent water are kept.
 
 Where files go:
 
@@ -42,6 +43,24 @@ Where files go:
 cd data
 uv run python -m data_management.seed_data_management.flood.build_glofas_return_period_curves --countries MWI
 ```
+
+# GloFAS station thresholds
+
+`update_glofas_station_thresholds.py` updates the thresholds in `hazard/flood/glofas-stations/{ISO3}_station_thresholds.json` in the seed repo, and writes the Prisma data migration that brings them to existing databases (seed reset is not available in production).
+
+- **Source:** ECMWF's published threshold maps of a GloFAS version (`--glofas-version`), sampled at each station's coordinates like the pipeline samples the forecast. Or a CSV with `station_code`, `return_period` and `threshold_value` (`--thresholds-csv`). Missing, non-finite or non-positive values are rejected before anything is written.
+- **Check first:** `--dry-run` reports the largest change per station. On the v4 maps it reproduces today's seed thresholds.
+- **Migration:** covers all stations, not only those that changed locally, so it can be regenerated from an updated seed checkout. Prisma does not rerun an applied migration: to change thresholds after it is deployed, generate a new migration.
+- **Afterwards:** regenerate the mock forecasts with `generate_mock_glofas_discharge.py`, as they are built from the thresholds.
+
+```bash
+cd data
+uv run python -m data_management.seed_data_management.flood.update_glofas_station_thresholds --glofas-version v5 --dry-run
+uv run python -m data_management.seed_data_management.flood.update_glofas_station_thresholds --glofas-version v5 \
+  --migration-path ../services/api-service/src/prisma/migrations/<timestamp>_glofas_v5_station_thresholds/migration.sql
+```
+
+ECMWF's file name for a new version is not known before it publishes; check `THRESHOLD_MAP_FILENAME` against the [Auxiliary Data page](https://confluence.ecmwf.int/spaces/CEMS/pages/242067380/Auxiliary+Data).
 
 # Flood GloFAS station-area mapping
 
