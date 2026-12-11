@@ -98,7 +98,7 @@ export const FLOOD_DEPTH_CONFIG: FixedScaleColorizationConfig = {
   mode: 'fixedScale',
   zeroIsTransparent: true,
   maxValue: FLOOD_DEPTH_GREYSCALE_MAX_METRES,
-  thresholds: [0.25, 0.75, 1.5, 2.5],
+  thresholds: [0.1, 0.25, 0.5, 1.5],
   palette: [
     [203, 221, 242, 166], // Blue 20 — 65% #CBDDF2
     [158, 186, 220, 166], // Blue 30 — 65% #9EBADC
