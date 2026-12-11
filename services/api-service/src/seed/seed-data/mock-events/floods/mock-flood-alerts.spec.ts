@@ -132,11 +132,6 @@ const EXPECTED_CLASSIFICATION_PER_EVENT: Record<
     trigger: true,
     alertClassPerDay: { 7: high },
   },
-  G5100: {
-    alertClass: high,
-    trigger: false,
-    alertClassPerDay: { 3: high, 4: high, 5: high, 6: high, 7: high },
-  },
   Chikwawa: {
     alertClass: high,
     trigger: true,

@@ -1,5 +1,7 @@
 # Flood seed data
 
+The flood seed scripts use the countries in [`flood_seed_config.py`](./flood_seed_config.py) by default.
+
 ## Flood depth source rasters
 
 `build_flood_depth_sources.py` builds `hazard/flood/flood-extents/sources-tif/{ISO3}_flood_extent_rp{N}.tif` in the seed repo from the [JRC/GloFAS global river flood hazard maps](https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/) (water depth in metres, ~90 m).

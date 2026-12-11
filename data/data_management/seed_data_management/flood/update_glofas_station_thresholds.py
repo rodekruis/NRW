@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import cast
 
 import rasterio
-from shared.data_helpers import get_seed_data_repo_path, target_countries_iso_a3
+from data_management.seed_data_management.flood.flood_seed_config import (
+    FLOOD_DEEPEST_ADMIN_LEVELS,
+)
+from shared.data_helpers import get_seed_data_repo_path
 from shared.download_helpers import download_file
 
 # Linked from https://confluence.ecmwf.int/spaces/CEMS/pages/242067380/Auxiliary+Data
@@ -115,7 +118,7 @@ def parse_arguments() -> argparse.Namespace:
         default="Update the GloFAS station thresholds, as in the seed data.",
     )
     parser.add_argument(
-        "--countries", nargs="+", default=sorted(target_countries_iso_a3)
+        "--countries", nargs="+", default=sorted(FLOOD_DEEPEST_ADMIN_LEVELS)
     )
     parser.add_argument("--cache-directory", type=Path, default=DEFAULT_CACHE_DIRECTORY)
     parser.add_argument(

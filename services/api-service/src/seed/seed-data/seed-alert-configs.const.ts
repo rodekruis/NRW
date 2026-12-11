@@ -85,12 +85,6 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P7D',
   },
-  SSD: {
-    severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
-    triggerAlertClass: AlertClass.high,
-    triggerLeadTimeDuration: 'P7D',
-  },
   MWI: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
     probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
