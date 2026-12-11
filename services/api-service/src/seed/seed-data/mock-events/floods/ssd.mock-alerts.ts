@@ -11,15 +11,15 @@ export function buildSouthSudanFloodAlerts(issuedAt: Date): MockFloodAlert[] {
       eventName: 'G5100',
       centroid: { latitude: 6.6054, longitude: 31.5382 },
       stationThresholds: {
-        1.5: 1123.85,
-        2: 1466.31,
-        5: 2309.1,
-        10: 2867.1,
-        20: 3402.35,
-        50: 4095.17,
-        100: 4614.34,
-        200: 5131.62,
-        500: 5814.07,
+        1.5: 1051.76,
+        2: 1401.04,
+        5: 2260.62,
+        10: 2829.73,
+        20: 3375.64,
+        50: 4082.26,
+        100: 4611.78,
+        200: 5139.36,
+        500: 5835.4,
       },
       exposure: {
         adminAreas: [
@@ -208,8 +208,8 @@ export function buildSouthSudanFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G5100',
-            medianDischarge: 3748.76,
-            onset: { startDay: 3, dischargeBeforeStart: 1011.46 },
+            medianDischarge: 3728.95,
+            onset: { startDay: 3, dischargeBeforeStart: 946.58 },
           }),
         ],
         rasters: [
