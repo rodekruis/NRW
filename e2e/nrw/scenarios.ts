@@ -82,7 +82,7 @@ export const drillDown = {
     initialLevel: {
       label: 'counties',
       rowCount: 4,
-      firstRow: { name: 'Twic East', exposedPopulation: '120K' },
+      firstRow: { name: 'Twic East', exposedPopulation: '122K' },
     } satisfies ExposedAdminAreaLevel,
     // A layer that is on by default, as shown in the layer panel.
     defaultLayerLabel: 'Exposed population',
@@ -93,7 +93,7 @@ export const drillDown = {
       level: {
         label: 'payams',
         rowCount: 5,
-        firstRow: { name: 'Kongor', exposedPopulation: '50K' },
+        firstRow: { name: 'Kongor', exposedPopulation: '50.4K' },
       } satisfies ExposedAdminAreaLevel,
     },
     // A payam has no exposed admin areas below it, so drilling into one selects it.
