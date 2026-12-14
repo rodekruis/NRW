@@ -35,6 +35,12 @@ export const noEvents = {
   viewTime,
 } satisfies Scenario;
 
+export const unsupportedCountries = {
+  countryCodes: ['MWI'],
+  mockScenario: MockScenario.noEvents,
+  viewTime,
+} satisfies Scenario & Record<string, unknown>;
+
 export const singleEvent = {
   countryCodes: ['MWI'],
   mockScenario: MockScenario.events,
@@ -119,8 +125,12 @@ export const multipleEvents = {
 /** Every country any scenario needs, so the database is reset only once per run. */
 export const allScenarioCountryCodes = [
   ...new Set(
-    [noEvents, singleEvent, drillDown, multipleEvents].flatMap(
-      (scenario) => scenario.countryCodes,
-    ),
+    [
+      noEvents,
+      unsupportedCountries,
+      singleEvent,
+      drillDown,
+      multipleEvents,
+    ].flatMap((scenario) => scenario.countryCodes),
   ),
 ];

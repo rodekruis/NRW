@@ -7,6 +7,7 @@ import { EventsPanel } from '@nrw-e2e/nrw/pages/components/EventsPanel';
 import { ExposedAdminAreas } from '@nrw-e2e/nrw/pages/components/ExposedAdminAreas';
 import { LayerPanel } from '@nrw-e2e/nrw/pages/components/LayerPanel';
 import { LegendBanner } from '@nrw-e2e/nrw/pages/components/LegendBanner';
+import { Notices } from '@nrw-e2e/nrw/pages/components/Notices';
 import { NrwMap } from '@nrw-e2e/nrw/pages/components/NrwMap';
 import { PdfExport } from '@nrw-e2e/nrw/pages/components/PdfExport';
 
@@ -25,9 +26,11 @@ export class NrwPage {
   readonly breadcrumbs: AdminAreaBreadcrumbs;
   readonly legendBanner: LegendBanner;
   readonly pdfExport: PdfExport;
+  readonly notices: Notices;
 
   constructor(page: Page) {
     this.page = page;
+    this.notices = new Notices(page);
     this.eventsPanel = new EventsPanel(page);
     this.eventDetail = new EventDetail(page);
     this.exposedAdminAreas = new ExposedAdminAreas(page);
@@ -43,11 +46,14 @@ export class NrwPage {
     eventId,
     placeCode,
     layers,
+    expectMap = true,
   }: {
     countryCodes: string[];
     eventId?: number;
     placeCode?: string;
     layers?: LayerName[];
+    /** A full page error replaces the map. */
+    expectMap?: boolean;
   }): Promise<void> {
     const searchParams = new URLSearchParams({
       countries: countryCodes.join(','),
@@ -63,7 +69,9 @@ export class NrwPage {
     }
 
     await this.page.goto(`/?${searchParams.toString()}`);
-    await this.waitForMapLoaded();
+    if (expectMap) {
+      await this.waitForMapLoaded();
+    }
   }
 
   async waitForMapLoaded(): Promise<void> {

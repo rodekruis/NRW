@@ -8,7 +8,7 @@ export class LegendBanner {
   }
 
   get root(): Locator {
-    return this.page.locator('[class*="nrw-legend-banner-content"]');
+    return this.page.getByRole('group', { name: 'Legend', exact: true });
   }
 
   get noLayersMessage(): Locator {

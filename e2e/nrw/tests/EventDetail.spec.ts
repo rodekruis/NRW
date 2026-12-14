@@ -98,13 +98,15 @@ test('expanding a data source shows its details', async ({ nrwPage }) => {
     await expect(nrwPage.eventDetail.dataSourceToggle(title)).toBeVisible();
   }
   const [firstDataSourceTitle] = dataSourceTitles;
-  const details = nrwPage.eventDetail.dataSourceDetails(firstDataSourceTitle);
-  await expect(details).toHaveCount(0);
+  const toggle = nrwPage.eventDetail.dataSourceToggle(firstDataSourceTitle);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
   // Act
-  await nrwPage.eventDetail.dataSourceToggle(firstDataSourceTitle).click();
+  await toggle.click();
 
   // Assert
+  const details =
+    await nrwPage.eventDetail.dataSourceDetails(firstDataSourceTitle);
   for (const label of [
     'Dataset:',
     'Source:',
