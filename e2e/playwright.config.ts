@@ -42,8 +42,7 @@ export default defineConfig({
       name: 'chromium',
       testDir: './nrw/tests',
       dependencies: ['setup'],
-      // CI uses the Chrome on the runner; locally, `npx playwright install chromium`.
-      use: { channel: env.CI ? 'chrome' : 'chromium' },
+      use: { channel: 'chromium' },
     },
     {
       name: 'setup',
