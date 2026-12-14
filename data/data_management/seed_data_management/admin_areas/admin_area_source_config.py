@@ -13,7 +13,6 @@ ADMIN_AREA_SOURCES: dict[str, AdminAreaSource] = {
     "PHL": AdminAreaSource.HDX,
     "UGA": AdminAreaSource.HDX,
     "ZWE": AdminAreaSource.HDX,
-    "SSD": AdminAreaSource.HDX,
     "ZMB": AdminAreaSource.HDX,
     "LSO": AdminAreaSource.HDX,
 }
@@ -25,7 +24,6 @@ ADMIN_AREA_LEVELS: dict[str, list[int]] = {
     "PHL": [0, 1, 2, 3],
     "UGA": [0, 1, 2, 3, 4],
     "ZWE": [0, 1, 2, 3],
-    "SSD": [0, 1, 2, 3],
     "ZMB": [0, 1, 2, 3, 4],
     "LSO": [0, 1, 2],
 }
@@ -41,7 +39,6 @@ HDX_DATASET_IDS: dict[str, str] = {
     "ZMB": "cod-ab-zmb",
     "LSO": "cod-ab-lso",
     "ZWE": "cod-ab-zwe",
-    "SSD": "cod-ab-ssd",
 }
 
 COUNTRY_NAMES: dict[str, str] = {
@@ -53,14 +50,11 @@ COUNTRY_NAMES: dict[str, str] = {
     "ZMB": "Zambia",
     "LSO": "Lesotho",
     "ZWE": "Zimbabwe",
-    "SSD": "South Sudan",
 }
 
 # Derived parent PCODES identify parent administrative areas that are missing from
 # the upstream data source and are created by aggregating their child geometries.
-DERIVED_PARENT_PCODES: dict[str, dict[int, set[str]]] = {
-    "SSD": {1: {"SS00"}},
-}
+DERIVED_PARENT_PCODES: dict[str, dict[int, set[str]]] = {}
 
 # - For adm1 and adm2 we apply additional simplification here using mapshaper, thereby preserving shared borders (unlike pg_featureserv can)
 # - adm0 is simplified by pg_featureserv for frontend requests, so not simplified here

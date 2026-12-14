@@ -33,9 +33,6 @@ countries:
   - iso_3_code: PHL
     target_admin_level: 3
     data_sources: *data_sources
-  - iso_3_code: SSD
-    target_admin_level: 3
-    data_sources: *data_sources
   - iso_3_code: UGA
     target_admin_level: 4
     data_sources: *data_sources

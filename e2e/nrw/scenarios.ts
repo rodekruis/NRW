@@ -72,32 +72,31 @@ export const singleEvent = {
 } satisfies Scenario & Record<string, unknown>;
 
 export const drillDown = {
-  countryCodes: ['SSD'],
+  countryCodes: ['ETH'],
   mockScenario: MockScenario.events,
   hazardTypes: [HazardType.floods],
   viewTime,
   event: {
-    eventName: 'G5100',
-    // Admin level 1 (states) is skipped, so the event opens at counties.
+    eventName: 'Adaitu',
+    // Only one region is exposed, so the event opens at zones.
     initialLevel: {
-      label: 'counties',
-      rowCount: 4,
-      firstRow: { name: 'Twic East', exposedPopulation: '121,952' },
+      label: 'zones',
+      rowCount: 3,
+      firstRow: { name: 'Gabi /Zone 3', exposedPopulation: '3,208' },
     } satisfies ExposedAdminAreaLevel,
     // A layer that is on by default, as shown in the layer panel.
     defaultLayerLabel: 'Exposed population',
     drilledInto: {
-      name: 'Twic East',
-      placeCode: 'SS0310',
-      selectedAreaLabel: 'Twic East County',
+      name: 'Gabi /Zone 3',
+      placeCode: 'ET0203',
+      selectedAreaLabel: 'Gabi /Zone 3 Zone',
       level: {
-        label: 'payams',
-        rowCount: 5,
-        firstRow: { name: 'Kongor', exposedPopulation: '50,362' },
+        label: 'woredas',
+        rowCount: 3,
+        firstRow: { name: 'Gewane', exposedPopulation: '2,746' },
       } satisfies ExposedAdminAreaLevel,
     },
-    // A payam has no exposed admin areas below it, so drilling into one selects it.
-    deepestLevel: { name: 'Kongor', placeCode: 'SS031002' },
+    deepestLevel: { name: 'Gewane', placeCode: 'ET020303' },
   },
 } satisfies Scenario & Record<string, unknown>;
 

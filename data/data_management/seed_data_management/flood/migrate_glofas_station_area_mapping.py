@@ -17,24 +17,17 @@ from data_management.seed_data_management.admin_areas.admin_area_dataset_helpers
     load_json,
     union_geometries,
 )
+from data_management.seed_data_management.flood.flood_seed_config import (
+    FLOOD_DEEPEST_ADMIN_LEVELS,
+)
 from shapely.geometry.base import BaseGeometry
 from shapely.strtree import STRtree
 
-FLOOD_DEEPEST_ADMIN_LEVELS = {
-    "ETH": 3,
-    "KEN": 3,
-    "MWI": 3,
-    "PHL": 3,
-    "SSD": 3,
-    "UGA": 4,
-    "ZMB": 4,
-}
 OLD_STATION_MAPPING_LEVELS = {
     "ETH": 3,
     "KEN": 3,
     "MWI": 3,
     "PHL": 3,
-    "SSD": 3,
     "UGA": 4,
     "ZMB": 3,  # Set this different from the target level if applicable. In the latest implementation, ZMB was the only example of this.
 }

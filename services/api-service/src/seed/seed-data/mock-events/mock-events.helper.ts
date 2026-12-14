@@ -8,7 +8,6 @@ import {
 } from '@api-service/src/seed/seed-data/mock-events/floods/mock-flood-alert-builders.helper';
 import { buildMalawiFloodAlerts } from '@api-service/src/seed/seed-data/mock-events/floods/mwi.mock-alerts';
 import { buildPhilippinesFloodAlerts } from '@api-service/src/seed/seed-data/mock-events/floods/phl.mock-alerts';
-import { buildSouthSudanFloodAlerts } from '@api-service/src/seed/seed-data/mock-events/floods/ssd.mock-alerts';
 import { buildUgandaFloodAlerts } from '@api-service/src/seed/seed-data/mock-events/floods/uga.mock-alerts';
 import { buildZambiaFloodAlerts } from '@api-service/src/seed/seed-data/mock-events/floods/zmb.mock-alerts';
 import { MockConfigError } from '@api-service/src/seed/seed-data/mock-events/mock-config.error';
@@ -69,7 +68,6 @@ const MOCK_BUILDERS: Record<string, MockHazardConfig[]> = {
       builder: buildPhilippinesTropicalCycloneAlerts,
     },
   ],
-  SSD: [floodsConfig(buildSouthSudanFloodAlerts)],
   ZMB: [floodsConfig(buildZambiaFloodAlerts)],
 };
 

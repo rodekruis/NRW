@@ -12,8 +12,11 @@ Usage:
 import json
 from pathlib import Path
 
+from data_management.seed_data_management.flood.flood_seed_config import (
+    FLOOD_DEEPEST_ADMIN_LEVELS,
+)
 from PIL import Image
-from shared.data_helpers import get_seed_data_repo_path, target_countries_iso_a3
+from shared.data_helpers import get_seed_data_repo_path
 from shared.image_helpers import geotiff_to_rgba_data_array
 
 FLOOD_EXTENTS_DIR = (
@@ -22,7 +25,7 @@ FLOOD_EXTENTS_DIR = (
 INPUT_DIR = FLOOD_EXTENTS_DIR / "sources-tif"
 OUTPUT_DIR = FLOOD_EXTENTS_DIR / "data-png"
 
-COUNTRIES = sorted(target_countries_iso_a3)
+COUNTRIES = sorted(FLOOD_DEEPEST_ADMIN_LEVELS)
 
 
 def convert_flood_depth(tif_path: Path, output_name: str):

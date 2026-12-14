@@ -90,7 +90,11 @@ test('opening a link to an admin area shows it drilled into', async ({
   nrwPage,
 }) => {
   // Arrange
-  const [event] = await getEvents(drillDown.countryCodes, drillDown.viewTime);
+  const events = await getEvents(drillDown.countryCodes, drillDown.viewTime);
+  const event = events.find((event) => event.eventName === eventName);
+  if (!event) {
+    throw new Error(`Mock event '${eventName}' was not found`);
+  }
 
   // Act
   await nrwPage.goto({

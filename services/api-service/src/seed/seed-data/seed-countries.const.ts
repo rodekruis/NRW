@@ -122,16 +122,4 @@ export const SEED_COUNTRIES: SeedCountry[] = [
     },
     hazardTypes: [HazardType.drought],
   },
-  {
-    countryCodeIso3: 'SSD',
-    countryCodeIso2: 'SS',
-    countryName: 'South Sudan',
-    deepestAdminLevel: 3,
-    adminLevelLabels: {
-      '1': { singular: 'State', plural: 'States' },
-      '2': { singular: 'County', plural: 'Counties' },
-      '3': { singular: 'Payam', plural: 'Payams' },
-    },
-    hazardTypes: [HazardType.floods],
-  },
 ];

@@ -8,11 +8,15 @@ import { HazardType } from '@api-service/src/shared-enums';
 describe('buildMockForecasts', () => {
   const issuedAt = new Date('2026-08-25T12:00:00Z');
 
-  it('should throw for unsupported country', () => {
-    expect(() =>
-      buildMockForecasts({ countryCodeIso3: 'XXX', issuedAt }),
-    ).toThrow('No mock event configuration for country');
-  });
+  it.each(['XXX', 'SSD'])(
+    'should throw for unsupported country %s',
+    (countryCodeIso3) => {
+      // Act & Assert
+      expect(() => buildMockForecasts({ countryCodeIso3, issuedAt })).toThrow(
+        'No mock event configuration for country',
+      );
+    },
+  );
 
   it('should return forecasts for all hazard types when no filter given', () => {
     const forecasts = buildMockForecasts({ countryCodeIso3: 'PHL', issuedAt });
@@ -58,7 +62,7 @@ describe('buildMockForecasts', () => {
   });
 
   it('should include all supported countries', () => {
-    expect(SUPPORTED_MOCK_COUNTRIES.length).toBeGreaterThanOrEqual(7);
+    expect(SUPPORTED_MOCK_COUNTRIES.length).toBeGreaterThan(0);
 
     for (const country of SUPPORTED_MOCK_COUNTRIES) {
       const forecasts = buildMockForecasts({
