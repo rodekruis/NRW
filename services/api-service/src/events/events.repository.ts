@@ -56,6 +56,17 @@ export interface LatestAlertGeoFeatureData {
 export interface GloFasStationDetails {
   readonly name: string | null;
   readonly thresholds: { return_period: number; threshold_value: number }[];
+  readonly weeklyAverageDischarge: {
+    week: number;
+    average_discharge: number;
+  }[];
+}
+
+// The attributes of a glofasStations geo-feature, as seeded from the seed repo's station files.
+interface GloFasStationAttributes {
+  readonly name?: string;
+  readonly thresholds?: GloFasStationDetails['thresholds'];
+  readonly weekly_average_discharge?: GloFasStationDetails['weeklyAverageDischarge'];
 }
 
 // Ongoing events first, then imminent events by how soon they start.
@@ -331,10 +342,11 @@ export class EventsRepository {
     });
 
     for (const row of rows) {
-      const attributes = row.attributes as unknown as GloFasStationDetails;
+      const attributes = row.attributes as unknown as GloFasStationAttributes;
       result.set(`${row.countryCodeIso3}::${row.referenceId}`, {
         name: attributes.name ?? null,
         thresholds: attributes.thresholds ?? [],
+        weeklyAverageDischarge: attributes.weekly_average_discharge ?? [],
       });
     }
     return result;

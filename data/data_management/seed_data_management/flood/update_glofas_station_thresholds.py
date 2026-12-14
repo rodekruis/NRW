@@ -7,7 +7,6 @@ Seed reset is not available in production, so the migration updates the threshol
 
 import argparse
 import csv
-import json
 import math
 from pathlib import Path
 from typing import cast
@@ -15,6 +14,13 @@ from typing import cast
 import rasterio
 from data_management.seed_data_management.flood.flood_seed_config import (
     FLOOD_DEEPEST_ADMIN_LEVELS,
+)
+from data_management.seed_data_management.flood.glofas_station_seed_files import (
+    load_station_files,
+    SeedStation,
+    station_file_country,
+    write_attribute_migration,
+    write_station_files,
 )
 from shared.data_helpers import get_seed_data_repo_path
 from shared.download_helpers import download_file
@@ -28,27 +34,18 @@ THRESHOLD_MAP_FILENAME = (
     "flood_threshold_glofas_{glofas_version}_rl_{return_period:.1f}.nc"
 )
 DEFAULT_CACHE_DIRECTORY = Path(__file__).parents[3] / "data" / "glofas-auxiliary-cache"
-STATION_THRESHOLDS_DIRECTORY = Path("hazard/flood/glofas-stations")
-JSON_INDENT = 2
 DRY_RUN_REPORTED_STATIONS = 5
+THRESHOLDS_ATTRIBUTE = "thresholds"
 
 type Threshold = dict[str, float]
-type SeedStation = dict[str, object]
 type ThresholdsByStation = dict[str, dict[float, float]]
 
 
 def main() -> None:
     arguments = parse_arguments()
-    seed_repo_path = get_seed_data_repo_path()
-    station_files = [
-        seed_repo_path
-        / STATION_THRESHOLDS_DIRECTORY
-        / f"{country}_station_thresholds.json"
-        for country in sorted(arguments.countries)
-    ]
-    stations_by_file = {
-        path: json.loads(path.read_text(encoding="utf-8")) for path in station_files
-    }
+    stations_by_file = load_station_files(
+        get_seed_data_repo_path(), arguments.countries
+    )
     all_stations = [
         station for stations in stations_by_file.values() for station in stations
     ]
@@ -65,7 +62,7 @@ def main() -> None:
     largest_changes: dict[str, float] = {}
     changed_count = 0
     for path, stations in stations_by_file.items():
-        country = path.name.split("_")[0]
+        country = station_file_country(path)
         for station in stations:
             thresholds = _replace_thresholds(station, new_thresholds)
             largest_changes[str(station["station_code"])] = max(
@@ -85,16 +82,16 @@ def main() -> None:
     if arguments.dry_run:
         return
 
-    for path, stations in stations_by_file.items():
-        path.write_text(
-            json.dumps(stations, indent=JSON_INDENT, ensure_ascii=True) + "\n",
-            encoding="utf-8",
-        )
+    write_station_files(stations_by_file)
     if arguments.migration_path:
         arguments.migration_path.parent.mkdir(parents=True, exist_ok=True)
         # All stations, not only the locally changed ones: databases may still hold older thresholds than the seed checkout.
         arguments.migration_path.write_text(
-            write_migration(countries_and_stations, arguments.migration_comment),
+            write_attribute_migration(
+                countries_and_stations,
+                THRESHOLDS_ATTRIBUTE,
+                arguments.migration_comment,
+            ),
             encoding="utf-8",
         )
         print(f"Wrote {arguments.migration_path}")
@@ -177,22 +174,6 @@ def load_thresholds_csv(path: Path) -> ThresholdsByStation:
                 float(row["return_period"])
             ] = float(row["threshold_value"])
     return thresholds
-
-
-def write_migration(updates: list[tuple[str, SeedStation]], comment: str) -> str:
-    """One UPDATE per station, matched on country, layer and station code; a database without the station is unaffected."""
-    lines = [
-        f"-- {comment}",
-        "-- Prisma does not rerun an applied migration: once deployed, change thresholds with a new migration.",
-        "",
-    ]
-    for country, station in updates:
-        thresholds_json = json.dumps(station["thresholds"]).replace("'", "''")
-        lines.append(
-            f'UPDATE "api-service"."geo-feature" SET "attributes" = jsonb_set("attributes", \'{{thresholds}}\', \'{thresholds_json}\'::jsonb), "updated" = CURRENT_TIMESTAMP\n'
-            f"WHERE \"countryCodeIso3\" = '{country}' AND \"layerName\" = 'glofasStations' AND \"referenceId\" = '{station['station_code']}';"
-        )
-    return "\n".join(lines) + "\n"
 
 
 def _replace_thresholds(

@@ -50,6 +50,10 @@ interface StationThresholdEntry {
   readonly lon: number;
   readonly pcodes: Record<string, string[]>;
   readonly thresholds: { return_period: number; threshold_value: number }[];
+  readonly weekly_average_discharge?: {
+    week: number;
+    average_discharge: number;
+  }[];
 }
 
 const SEED_REPO_RAW_BASE_URL =
@@ -465,23 +469,10 @@ export class SeedInit {
       );
       return;
     }
-    const seenStations = new Map<
-      string,
-      {
-        name: string;
-        lat: number;
-        lon: number;
-        thresholds: { return_period: number; threshold_value: number }[];
-      }
-    >();
+    const seenStations = new Map<string, StationThresholdEntry>();
     for (const entry of entries) {
       if (!seenStations.has(entry.station_code)) {
-        seenStations.set(entry.station_code, {
-          name: entry.station_name,
-          lat: entry.lat,
-          lon: entry.lon,
-          thresholds: entry.thresholds,
-        });
+        seenStations.set(entry.station_code, entry);
       }
     }
 
@@ -496,8 +487,11 @@ export class SeedInit {
           coordinates: [station.lon, station.lat],
         },
         attributes: {
-          name: station.name,
+          name: station.station_name,
           thresholds: station.thresholds,
+          ...(station.weekly_average_discharge && {
+            weekly_average_discharge: station.weekly_average_discharge,
+          }),
         },
       }),
     );

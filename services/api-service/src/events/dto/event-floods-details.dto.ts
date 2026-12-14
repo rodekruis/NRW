@@ -50,4 +50,13 @@ export class EventFloodsDetailsDto {
 
   @ApiProperty({ type: [ReturnPeriodThresholdDto] })
   public readonly returnPeriodThresholds: ReturnPeriodThresholdDto[];
+
+  @ApiProperty({
+    example: 120.5,
+    type: Number,
+    nullable: true,
+    description:
+      "Average discharge (m³/s) in the ISO week of the time series' first day (week 53 counts as week 52), for the AVG reference line; null when the station has no averages",
+  })
+  public readonly averageDischarge: number | null;
 }

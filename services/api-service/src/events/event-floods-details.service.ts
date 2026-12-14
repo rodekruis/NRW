@@ -21,6 +21,10 @@ import {
   EnsembleMemberType,
   HazardType,
 } from '@api-service/src/shared-enums';
+import { getUtcIsoWeek } from '@api-service/src/utils/utc-iso-week.helper';
+
+// The seed data has averages for ISO weeks 1 to 52; week 53, in some years only, uses week 52.
+const WEEKS_WITH_AVERAGE_DISCHARGE = 52;
 
 export interface FloodsDetailsContext {
   readonly stationAlertDataByEventId: Map<number, LatestAlertGeoFeatureData>;
@@ -238,7 +242,29 @@ export class EventFloodsDetailsService {
         severityLevels,
         peakReturnPeriod: atPeak.medianValue,
       }),
+      averageDischarge: this.getAverageDischarge({
+        stationDetails,
+        chartStart: new Date(timeSeries[0].start),
+      }),
     };
+  }
+
+  // The chart shows one AVG line, from the week of its first day.
+  private getAverageDischarge({
+    stationDetails,
+    chartStart,
+  }: {
+    stationDetails: GloFasStationDetails | undefined;
+    chartStart: Date;
+  }): number | null {
+    const week = Math.min(
+      getUtcIsoWeek(chartStart),
+      WEEKS_WITH_AVERAGE_DISCHARGE,
+    );
+    const weeklyAverage = stationDetails?.weeklyAverageDischarge.find(
+      (entry) => entry.week === week,
+    );
+    return weeklyAverage?.average_discharge ?? null;
   }
 
   private getStationDisplayName(
