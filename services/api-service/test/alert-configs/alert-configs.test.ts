@@ -30,12 +30,8 @@ describe('/ Alert Configs', () => {
       { label: AlertClassificationLevel.medium, threshold: 200 },
       { label: AlertClassificationLevel.high, threshold: 400 },
     ],
-    probabilityClassLevels: [
-      { label: AlertClassificationLevel.low, threshold: 0.5 },
-      { label: AlertClassificationLevel.medium, threshold: 0.65 },
-      { label: AlertClassificationLevel.high, threshold: 0.85 },
-    ],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.85,
     triggerLeadTimeDuration: 'P7D',
   };
 

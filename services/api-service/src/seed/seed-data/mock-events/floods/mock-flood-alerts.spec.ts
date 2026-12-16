@@ -111,7 +111,14 @@ const EXPECTED_CLASSIFICATION_PER_EVENT: Record<
   Senanga60370001: {
     alertClass: medium,
     trigger: false,
-    alertClassPerDay: { 2: medium, 3: medium, 4: low, 5: low, 6: low, 7: low },
+    alertClassPerDay: {
+      2: medium,
+      3: medium,
+      4: medium,
+      5: medium,
+      6: medium,
+      7: medium,
+    },
   },
   ItezhiTezhi: {
     alertClass: high,
@@ -120,11 +127,11 @@ const EXPECTED_CLASSIFICATION_PER_EVENT: Record<
       0: high,
       1: high,
       2: high,
-      3: medium,
-      4: medium,
-      5: medium,
-      6: low,
-      7: low,
+      3: high,
+      4: high,
+      5: high,
+      6: high,
+      7: high,
     },
   },
   ChungaRanch: {

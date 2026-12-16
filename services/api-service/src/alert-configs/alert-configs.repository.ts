@@ -32,9 +32,8 @@ export class AlertConfigsRepository {
       >[],
       severityClassLevels:
         row.severityClassLevels as unknown as ClassLevelDto[],
-      probabilityClassLevels:
-        row.probabilityClassLevels as unknown as ClassLevelDto[],
       triggerAlertClass: row.triggerAlertClass,
+      triggerProbabilityThreshold: row.triggerProbabilityThreshold,
       triggerLeadTimeDuration: row.triggerLeadTimeDuration,
     };
   }
@@ -84,9 +83,9 @@ export class AlertConfigsRepository {
                 dto.temporalExtents as unknown as Prisma.InputJsonValue,
               severityClassLevels:
                 dto.severityClassLevels as unknown as Prisma.InputJsonValue,
-              probabilityClassLevels:
-                dto.probabilityClassLevels as unknown as Prisma.InputJsonValue,
               triggerAlertClass: dto.triggerAlertClass ?? null,
+              triggerProbabilityThreshold:
+                dto.triggerProbabilityThreshold ?? null,
               triggerLeadTimeDuration: dto.triggerLeadTimeDuration ?? null,
             },
           }),

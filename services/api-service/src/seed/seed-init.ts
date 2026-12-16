@@ -378,8 +378,8 @@ export class SeedInit {
         spatialExtentPlaceCodes: config.spatialExtentPlaceCodes,
         temporalExtents: config.temporalExtents,
         severityClassLevels: config.severityClassLevels,
-        probabilityClassLevels: config.probabilityClassLevels,
         triggerAlertClass: config.triggerAlertClass,
+        triggerProbabilityThreshold: config.triggerProbabilityThreshold,
         triggerLeadTimeDuration: config.triggerLeadTimeDuration,
       })),
     );
@@ -433,8 +433,9 @@ export class SeedInit {
         spatialExtentPlaceCodes: placeCodes,
         temporalExtents: [{ 'lead-time-spectrum': FLOOD_LEAD_TIME_SPECTRUM }],
         severityClassLevels: classificationConfig.severityClassLevels,
-        probabilityClassLevels: classificationConfig.probabilityClassLevels,
         triggerAlertClass: classificationConfig.triggerAlertClass,
+        triggerProbabilityThreshold:
+          classificationConfig.triggerProbabilityThreshold,
         triggerLeadTimeDuration: classificationConfig.triggerLeadTimeDuration,
       });
     }

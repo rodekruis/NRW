@@ -41,9 +41,8 @@ const {
   high,
 } = AlertClassificationLevel;
 
-// Severity thresholds: low >= 1.5, med >= 5, high >= 20 (return period)
-// Probability thresholds: low >= 50%, med >= 65%, high >= 85% (fraction of runs exceeding severity threshold)
-// Trigger: alertClass must be 'high' and reached at the trigger lead time of 7 days (see trigger tests)
+// Severity thresholds: low >= 1.5, med >= 5, high >= 20 (return period). The alert class is the highest level the median reaches.
+// Trigger: at least 85% of runs reach the high threshold at the trigger lead time of 7 days (see trigger tests)
 const testFloodConfig: Partial<AlertConfigResponseDto> = {
   hazardType: HazardType.floods,
   severityClassLevels: [
@@ -51,27 +50,24 @@ const testFloodConfig: Partial<AlertConfigResponseDto> = {
     { label: med, threshold: 5 },
     { label: high, threshold: 20 },
   ],
-  probabilityClassLevels: [
-    { label: low, threshold: 0.5 },
-    { label: med, threshold: 0.65 },
-    { label: high, threshold: 0.85 },
-  ],
   triggerAlertClass: AlertClass.high,
+  triggerProbabilityThreshold: 0.85,
   triggerLeadTimeDuration: 'P7D',
 };
 
 const testTropicalCycloneConfig: Partial<AlertConfigResponseDto> = {
   hazardType: HazardType.tropicalCyclone,
   severityClassLevels: [{ label: single, threshold: 0 }],
-  probabilityClassLevels: [{ label: single, threshold: 0 }],
   triggerAlertClass: AlertClass.high,
+  triggerProbabilityThreshold: null,
   triggerLeadTimeDuration: 'P3D',
 };
 
 const testDroughtConfig: Partial<AlertConfigResponseDto> = {
   hazardType: HazardType.drought,
   severityClassLevels: [{ label: single, threshold: 0.2 }],
-  probabilityClassLevels: [{ label: single, threshold: 0 }],
+  triggerAlertClass: null,
+  triggerProbabilityThreshold: null,
 };
 
 describe('AlertClassificationService', () => {
@@ -146,21 +142,42 @@ describe('AlertClassificationService', () => {
         expect(result.alertClass).toBeNull();
       });
 
-      it('should return med alertClass for low severity with high probability', async () => {
-        const alert = buildAlert({
-          severity: buildSeverityData({
-            start: new Date('2026-04-01T00:00:00Z'),
-            end: new Date('2026-04-02T00:00:00Z'),
-            medianValue: 2,
-            runValues: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
-          }),
-        });
+      it.each([
+        {
+          scenario: 'low when the median reaches the low threshold',
+          medianValue: 2,
+          runValues: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          expectedAlertClass: AlertClass.low,
+        },
+        {
+          scenario:
+            'medium when the median reaches the medium threshold, however few runs reach it',
+          medianValue: 6,
+          runValues: [6, 6, 6, 6, 6, 6, 1, 1, 1, 1],
+          expectedAlertClass: AlertClass.medium,
+        },
+      ])(
+        'should return $scenario',
+        async ({ medianValue, runValues, expectedAlertClass }) => {
+          // Arrange
+          const alert = buildAlert({
+            severity: buildSeverityData({
+              start: new Date('2026-04-01T00:00:00Z'),
+              end: new Date('2026-04-02T00:00:00Z'),
+              medianValue,
+              runValues,
+            }),
+          });
 
-        const result = await service.classifyAlert(
-          toClassificationInput({ alert }),
-        );
-        expect(result.alertClass).toBe(AlertClassificationLevel.medium);
-      });
+          // Act
+          const result = await service.classifyAlert(
+            toClassificationInput({ alert }),
+          );
+
+          // Assert
+          expect(result.alertClass).toBe(expectedAlertClass);
+        },
+      );
 
       it('should return high alertClass for high severity with high probability', async () => {
         const alert = buildAlert({
@@ -315,8 +332,66 @@ describe('AlertClassificationService', () => {
           const result = await service.classifyAlert(
             toClassificationInput({ alert }),
           );
-          expect(result.alertClass).toBe(AlertClassificationLevel.medium);
+          expect(result.alertClass).toBe(AlertClassificationLevel.low);
           expect(result.trigger).toBe(false);
+        });
+
+        it('should be false when high alertClass is reached at the trigger lead time, but too few runs reach the high threshold', async () => {
+          // Arrange: 6 of 10 runs reach the high threshold, the trigger needs 85%
+          const alert = buildAlert({
+            severity: buildSeverityData({
+              start: new Date('2026-04-06T00:00:00Z'),
+              end: new Date('2026-04-07T00:00:00Z'),
+              medianValue: 25,
+              runValues: [25, 25, 25, 25, 25, 25, 1, 1, 1, 1],
+            }),
+          });
+
+          // Act
+          const result = await service.classifyAlert(
+            toClassificationInput({
+              alert,
+              issuedAt: new Date('2026-03-30T00:00:00Z'),
+            }),
+          );
+
+          // Assert
+          expect(result.alertClass).toBe(AlertClassificationLevel.high);
+          expect(result.trigger).toBe(false);
+        });
+
+        it('should use the first time interval in which enough runs reach the high threshold, not the first high one', async () => {
+          // Arrange: high from Apr 2 (before the trigger lead time window), but only from Apr 6 (in the window) with enough runs
+          const alert = buildAlert({
+            severity: [
+              ...buildSeverityData({
+                start: new Date('2026-04-02T00:00:00Z'),
+                end: new Date('2026-04-03T00:00:00Z'),
+                medianValue: 25,
+                runValues: [25, 25, 25, 25, 25, 25, 1, 1, 1, 1],
+              }),
+              ...buildSeverityData({
+                start: new Date('2026-04-06T00:00:00Z'),
+                end: new Date('2026-04-07T00:00:00Z'),
+                medianValue: 25,
+                runValues: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+              }),
+            ],
+          });
+
+          // Act
+          const result = await service.classifyAlert(
+            toClassificationInput({
+              alert,
+              issuedAt: new Date('2026-03-30T00:00:00Z'),
+            }),
+          );
+
+          // Assert
+          expect(result.reachesPeakAlertClassAt).toEqual(
+            new Date('2026-04-02T00:00:00Z'),
+          );
+          expect(result.trigger).toBe(true);
         });
       });
     });
@@ -380,7 +455,7 @@ describe('AlertClassificationService', () => {
   });
 });
 
-// Uses the real ZMB seed config (single severity RP10, probability low/medium/high at 0.6/0.7/0.8).
+// Uses the real ZMB seed config (severity low/medium/high at RP2/RP5/RP10, trigger at 80% of runs at RP10 at P7D).
 // GloFAS delivers between 34 and 51 ensemble runs; probability is relative to the runs available.
 describe('AlertClassificationService with ZMB flood config', () => {
   const zambiaFloodConfig: Partial<AlertConfigResponseDto> = {
@@ -432,52 +507,50 @@ describe('AlertClassificationService with ZMB flood config', () => {
   }
 
   it.each([
-    { exceedingRunCount: 25, runCount: 51, expectedAlertClass: null },
-    { exceedingRunCount: 26, runCount: 51, expectedAlertClass: null },
-    { exceedingRunCount: 30, runCount: 51, expectedAlertClass: null },
-    { exceedingRunCount: 31, runCount: 51, expectedAlertClass: AlertClass.low },
-    { exceedingRunCount: 35, runCount: 51, expectedAlertClass: AlertClass.low },
     {
-      exceedingRunCount: 36,
+      exceedingRunCount: 25,
       runCount: 51,
       expectedAlertClass: AlertClass.medium,
+      expectedTrigger: false,
+    },
+    {
+      exceedingRunCount: 26,
+      runCount: 51,
+      expectedAlertClass: AlertClass.high,
+      expectedTrigger: false,
     },
     {
       exceedingRunCount: 40,
       runCount: 51,
-      expectedAlertClass: AlertClass.medium,
+      expectedAlertClass: AlertClass.high,
+      expectedTrigger: false,
     },
     {
       exceedingRunCount: 41,
       runCount: 51,
       expectedAlertClass: AlertClass.high,
-    },
-    {
-      exceedingRunCount: 51,
-      runCount: 51,
-      expectedAlertClass: AlertClass.high,
-    },
-    { exceedingRunCount: 20, runCount: 34, expectedAlertClass: null },
-    { exceedingRunCount: 21, runCount: 34, expectedAlertClass: AlertClass.low },
-    { exceedingRunCount: 23, runCount: 34, expectedAlertClass: AlertClass.low },
-    {
-      exceedingRunCount: 24,
-      runCount: 34,
-      expectedAlertClass: AlertClass.medium,
+      expectedTrigger: true,
     },
     {
       exceedingRunCount: 27,
       runCount: 34,
-      expectedAlertClass: AlertClass.medium,
+      expectedAlertClass: AlertClass.high,
+      expectedTrigger: false,
     },
     {
       exceedingRunCount: 28,
       runCount: 34,
       expectedAlertClass: AlertClass.high,
+      expectedTrigger: true,
     },
   ])(
-    'should return $expectedAlertClass alertClass when $exceedingRunCount/$runCount runs exceed RP10',
-    async ({ exceedingRunCount, runCount, expectedAlertClass }) => {
+    'should return $expectedAlertClass alertClass and trigger $expectedTrigger when $exceedingRunCount/$runCount runs exceed RP10 within P7D',
+    async ({
+      exceedingRunCount,
+      runCount,
+      expectedAlertClass,
+      expectedTrigger,
+    }) => {
       // Arrange
       const input = buildZambiaClassificationInput({
         exceedingRunCount,
@@ -489,36 +562,18 @@ describe('AlertClassificationService with ZMB flood config', () => {
 
       // Assert
       expect(result.alertClass).toBe(expectedAlertClass);
-    },
-  );
-
-  it.each([
-    { exceedingRunCount: 36, runCount: 51, expectedTrigger: false },
-    { exceedingRunCount: 41, runCount: 51, expectedTrigger: true },
-  ])(
-    'should return trigger $expectedTrigger when $exceedingRunCount/$runCount runs exceed RP10 within P7D',
-    async ({ exceedingRunCount, runCount, expectedTrigger }) => {
-      // Arrange
-      const input = buildZambiaClassificationInput({
-        exceedingRunCount,
-        runCount,
-      });
-
-      // Act
-      const result = await service.classifyAlert(input);
-
-      // Assert
       expect(result.trigger).toBe(expectedTrigger);
     },
   );
 });
 
-// Uses the real ETH seed config (severity low/medium/high at RP2/RP5/RP10, single probability 0.75).
+// Uses the real ETH seed config (severity low/medium/high at RP2/RP5/RP10, trigger at 75% of runs at RP10 at P7D).
 describe('AlertClassificationService with ETH flood config', () => {
   const ethiopiaFloodConfig: Partial<AlertConfigResponseDto> = {
     hazardType: HazardType.floods,
     ...FLOOD_CLASSIFICATION_BY_COUNTRY.ETH,
   };
+  const issuedAt = new Date('2026-04-01T00:00:00Z');
 
   let service: AlertClassificationService;
 
@@ -533,17 +588,19 @@ describe('AlertClassificationService with ETH flood config', () => {
   function buildEthiopiaClassificationInput({
     medianValue,
     runValues,
+    start = new Date('2026-04-03T00:00:00Z'),
   }: {
     medianValue: number;
     runValues: number[];
+    start?: Date;
   }): AlertClassificationInput {
     return {
       countryCodeIso3: 'ETH',
       hazardType: HazardType.floods,
-      issuedAt: new Date('2026-04-01T00:00:00Z'),
+      issuedAt,
       severity: buildSeverityData({
-        start: new Date('2026-04-03T00:00:00Z'),
-        end: new Date('2026-04-04T00:00:00Z'),
+        start,
+        end: addDays(start, 1),
         medianValue,
         runValues,
       }),
@@ -552,30 +609,29 @@ describe('AlertClassificationService with ETH flood config', () => {
 
   it.each([
     {
-      scenario: 'medium when 80% of runs exceed the medium threshold',
+      scenario: 'null when the median stays below the low threshold',
+      medianValue: 1.5,
+      runValues: [3, 3, 3, 3, 1.5, 1.5, 1, 1, 1, 1],
+      expectedAlertClass: null,
+    },
+    {
+      scenario: 'low when the median reaches the low threshold',
+      medianValue: 3,
+      runValues: [6, 6, 6, 3, 3, 3, 1, 1, 1, 1],
+      expectedAlertClass: AlertClass.low,
+    },
+    {
+      scenario:
+        'medium when the median reaches the medium threshold, also when fewer than 75% of runs do',
       medianValue: 6,
-      runValues: [6, 6, 6, 6, 6, 6, 6, 6, 1, 1],
+      runValues: [6, 6, 6, 6, 6, 6, 1, 1, 1, 1],
       expectedAlertClass: AlertClass.medium,
     },
     {
-      scenario:
-        'low when the medium threshold is too unlikely but the low threshold is likely enough',
-      medianValue: 6,
-      runValues: [6, 6, 6, 6, 6, 6, 3, 3, 1, 1],
-      expectedAlertClass: AlertClass.low,
-    },
-    {
-      scenario:
-        'low when the high and medium thresholds are too unlikely but the low threshold is likely enough',
+      scenario: 'high when the median reaches the high threshold',
       medianValue: 12,
       runValues: [12, 12, 12, 12, 12, 12, 3, 3, 1, 1],
-      expectedAlertClass: AlertClass.low,
-    },
-    {
-      scenario: 'null when no severity threshold is likely enough',
-      medianValue: 6,
-      runValues: [6, 6, 6, 6, 6, 6, 1, 1, 1, 1],
-      expectedAlertClass: null,
+      expectedAlertClass: AlertClass.high,
     },
   ])(
     'should return $scenario',
@@ -593,73 +649,30 @@ describe('AlertClassificationService with ETH flood config', () => {
       expect(result.alertClass).toBe(expectedAlertClass);
     },
   );
-});
-
-// Combines the real ETH severity classes (RP2/RP5/RP10) with the real ZMB probability classes (0.6/0.7/0.8).
-// No seeded config has multiple classes on both dimensions yet.
-describe('AlertClassificationService with multiple severity and probability classes', () => {
-  const floodConfig: Partial<AlertConfigResponseDto> = {
-    hazardType: HazardType.floods,
-    ...FLOOD_CLASSIFICATION_BY_COUNTRY.ETH,
-    probabilityClassLevels:
-      FLOOD_CLASSIFICATION_BY_COUNTRY.ZMB.probabilityClassLevels,
-  };
-
-  let service: AlertClassificationService;
-
-  beforeEach(() => {
-    const alertConfigsService = new AlertConfigsService(null as never);
-    jest
-      .spyOn(alertConfigsService, 'getAlertConfigs')
-      .mockResolvedValue([floodConfig as AlertConfigResponseDto]);
-    service = new AlertClassificationService(alertConfigsService);
-  });
 
   it.each([
-    {
-      scenario:
-        'high when 80% of runs exceed the medium threshold that the median reaches',
-      medianValue: 5,
-      runValues: [0, 2, 5, 5, 5, 5, 5, 5, 5, 10],
-      expectedAlertClass: AlertClass.high,
-    },
-    {
-      // The same forecast with every run equal or higher. The median's class (high severity,
-      // low probability) gives medium, the class below it (medium severity, high probability) gives high.
-      scenario:
-        'high when a severity class below the median gives a higher alert class than the class of the median',
-      medianValue: 10,
-      runValues: [2, 5, 5, 5, 10, 10, 10, 10, 10, 20],
-      expectedAlertClass: AlertClass.high,
-    },
-    {
-      scenario:
-        'medium when the severity class of the median gives the highest alert class',
-      medianValue: 10,
-      runValues: [1, 1, 1, 1, 10, 10, 10, 10, 10, 10],
-      expectedAlertClass: AlertClass.medium,
-    },
+    { exceedingRunCount: 7, expectedTrigger: false },
+    { exceedingRunCount: 8, expectedTrigger: true },
   ])(
-    'should return $scenario',
-    async ({ medianValue, runValues, expectedAlertClass }) => {
+    'should return trigger $expectedTrigger when $exceedingRunCount/10 runs exceed RP10 at P7D',
+    async ({ exceedingRunCount, expectedTrigger }) => {
       // Arrange
-      const input: AlertClassificationInput = {
-        countryCodeIso3: 'ETH',
-        hazardType: HazardType.floods,
-        issuedAt: new Date('2026-04-01T00:00:00Z'),
-        severity: buildSeverityData({
-          start: new Date('2026-04-03T00:00:00Z'),
-          end: new Date('2026-04-04T00:00:00Z'),
-          medianValue,
-          runValues,
-        }),
-      };
+      const runValues = [
+        ...Array<number>(exceedingRunCount).fill(12),
+        ...Array<number>(10 - exceedingRunCount).fill(3),
+      ];
+      const input = buildEthiopiaClassificationInput({
+        medianValue: 12,
+        runValues,
+        start: new Date('2026-04-08T00:00:00Z'),
+      });
 
       // Act
       const result = await service.classifyAlert(input);
 
       // Assert
-      expect(result.alertClass).toBe(expectedAlertClass);
+      expect(result.alertClass).toBe(AlertClass.high);
+      expect(result.trigger).toBe(expectedTrigger);
     },
   );
 });
