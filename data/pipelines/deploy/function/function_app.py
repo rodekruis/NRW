@@ -95,7 +95,7 @@ def build_pipeline_configs(
 if NRW_ENVIRONMENT == "production":
 
     @app.function_name("daily_pipeline_scheduler")
-    @app.timer_trigger(schedule="0 0 12 * * *", arg_name="timer", run_on_startup=False)
+    @app.timer_trigger(schedule="0 0 11 * * *", arg_name="timer", run_on_startup=False)
     def daily_pipeline_scheduler(timer: func.TimerRequest) -> None:
         logger.info(
             "Pipeline scheduler fired at %s, Time past schedule: %s.",
