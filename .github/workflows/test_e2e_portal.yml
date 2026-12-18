@@ -95,8 +95,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1']
-        shardCount: ['1']
+        shard: ['1', '2']
+        shardCount: ['2']
 
     steps:
       - name: Check out repository code
