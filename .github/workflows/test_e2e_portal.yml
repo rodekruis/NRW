@@ -199,10 +199,21 @@ jobs:
         run: |
           npx --yes serve@14 ../${{ env.goWebAppPath }}/build --single --listen tcp://0.0.0.0:5173 > ../${{ env.goWebAppPath }}/frontend-logs.txt 2>&1 &
 
+      - name: Get the Playwright version
+        id: playwright-version
+        working-directory: ${{ env.e2eTestsPath }}
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      # Without --with-deps: the system packages come from the runner image. On a cache hit this is a no-op.
       - name: Install E2E-Tests runtime-dependencies
         working-directory: ${{ env.e2eTestsPath }}
-        run: |
-          npx playwright install chromium --with-deps --no-shell
+        run: npx playwright install chromium --no-shell
 
       - name: Wait for the services
         run: |
