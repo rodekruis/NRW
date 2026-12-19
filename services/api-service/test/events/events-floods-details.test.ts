@@ -65,6 +65,13 @@ describe('GET /events – hazardTypeDetails.floods', () => {
               { return_period: 10, threshold_value: 2200 },
               { return_period: 20, threshold_value: 3000 },
             ],
+            weekly_average_discharge: Array.from(
+              { length: 52 },
+              (_, index) => ({
+                week: index + 1,
+                average_discharge: (index + 1) * 10,
+              }),
+            ),
           },
         },
       ]);
@@ -162,6 +169,8 @@ describe('GET /events – hazardTypeDetails.floods', () => {
           severityClass: AlertClassificationLevel.singleThreshold,
         },
       ],
+      // The time series starts on 24 March 2026, in ISO week 13
+      averageDischarge: 130,
     });
   });
 

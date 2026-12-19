@@ -65,6 +65,22 @@ uv run python -m data_management.seed_data_management.flood.update_glofas_statio
 
 ECMWF's file name for a new version is not known before it publishes; check `THRESHOLD_MAP_FILENAME` against the [Auxiliary Data page](https://confluence.ecmwf.int/spaces/CEMS/pages/242067380/Auxiliary+Data).
 
+# GloFAS station weekly average discharge
+
+`update_glofas_station_weekly_average_discharge.py` adds `weekly_average_discharge` (ISO weeks 1 to 52, in m³/s) to each station in `hazard/flood/glofas-stations/{ISO3}_station_thresholds.json`, and writes the Prisma data migration that sets it on existing databases. The API shows it as the AVG line in the river discharge chart, for the week of the chart's first day (AB#45959).
+
+- **Source:** a CSV with `station_code`, `week`, `average_discharge_m3s`, from the average discharge analysis in NRW-analysis (`data/analysis/average_discharge/check_weekly_average.py`, `results/weekly_average_discharge.csv`): the GloFAS v5 reanalysis over 1996–2025 in each station's cell. Every station needs all 52 weeks; missing weeks, negative or non-finite values are rejected before anything is written.
+- **Migration:** covers all stations, like the threshold migration. To change the averages after it is deployed, generate a new migration.
+
+```bash
+cd data
+uv run python -m data_management.seed_data_management.flood.update_glofas_station_weekly_average_discharge \
+  --weekly-averages-csv <path-to>/weekly_average_discharge.csv --dry-run
+uv run python -m data_management.seed_data_management.flood.update_glofas_station_weekly_average_discharge \
+  --weekly-averages-csv <path-to>/weekly_average_discharge.csv \
+  --migration-path ../services/api-service/src/prisma/migrations/<timestamp>_glofas_station_weekly_average_discharge/migration.sql
+```
+
 # Flood GloFAS station-area mapping
 
 ## Spatial migration

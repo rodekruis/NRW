@@ -156,6 +156,7 @@ describe('EventFloodsDetailsService', () => {
                 { return_period: 10, threshold_value: 2200 },
                 { return_period: 20, threshold_value: 3000 },
               ],
+              weeklyAverageDischarge: [],
             },
           ],
         ]),
@@ -226,6 +227,7 @@ describe('EventFloodsDetailsService', () => {
             severityClass: AlertClassificationLevel.high,
           },
         ],
+        averageDischarge: null,
       });
     });
 
@@ -307,7 +309,12 @@ describe('EventFloodsDetailsService', () => {
         ]),
       );
       repository.getGloFasStationDetails.mockResolvedValue(
-        new Map([['ETH::G1', { name: 'Na', thresholds: [] }]]),
+        new Map([
+          [
+            'ETH::G1',
+            { name: 'Na', thresholds: [], weeklyAverageDischarge: [] },
+          ],
+        ]),
       );
 
       // Act
@@ -560,6 +567,7 @@ describe('EventFloodsDetailsService', () => {
                 { return_period: 20, threshold_value: 3000 },
                 { return_period: 50, threshold_value: 4000 },
               ],
+              weeklyAverageDischarge: [],
             },
           ],
         ]),
@@ -590,6 +598,133 @@ describe('EventFloodsDetailsService', () => {
       expect(
         details?.returnPeriodThresholds.map((t) => t.returnPeriod),
       ).toEqual([2, 10, 20]);
+    });
+  });
+
+  describe('averageDischarge', () => {
+    const weeklyAverageDischarge = Array.from({ length: 52 }, (_, index) => ({
+      week: index + 1,
+      average_discharge: (index + 1) * 10,
+    }));
+
+    async function getAverageDischarge({
+      timeSeriesStarts,
+      stationWeeklyAverageDischarge,
+    }: {
+      timeSeriesStarts: string[];
+      stationWeeklyAverageDischarge: {
+        week: number;
+        average_discharge: number;
+      }[];
+    }): Promise<number | null | undefined> {
+      const event = buildEvent();
+      repository.getGeoFeatureExposureForLatestAlerts.mockResolvedValue(
+        new Map([
+          [
+            event.id,
+            {
+              geoFeatures: [
+                {
+                  geoFeatureId: 'G1',
+                  attributes: {
+                    waterDischarge: timeSeriesStarts.map((start) => ({
+                      start,
+                      end: start,
+                      median: 100,
+                      low: 80,
+                      high: 120,
+                    })),
+                  },
+                },
+              ],
+              severity: [],
+            },
+          ],
+        ]),
+      );
+      repository.getGloFasStationDetails.mockResolvedValue(
+        new Map([
+          [
+            'ETH::G1',
+            {
+              name: 'Station One',
+              thresholds: [],
+              weeklyAverageDischarge: stationWeeklyAverageDischarge,
+            },
+          ],
+        ]),
+      );
+      const floodsContext = await service.buildContext([event]);
+      return service.buildDetails({ event, floodsContext })?.averageDischarge;
+    }
+
+    it('should return the average of the ISO week of the first day of the time series', async () => {
+      // Arrange
+      const timeSeriesStarts = ['2026-03-24T00:00:00Z', '2026-03-30T00:00:00Z'];
+
+      // Act
+      const averageDischarge = await getAverageDischarge({
+        timeSeriesStarts,
+        stationWeeklyAverageDischarge: weeklyAverageDischarge,
+      });
+
+      // Assert
+      expect(averageDischarge).toBe(130);
+    });
+
+    it('should use the first day of an unsorted time series', async () => {
+      // Arrange
+      const timeSeriesStarts = ['2026-03-30T00:00:00Z', '2026-03-24T00:00:00Z'];
+
+      // Act
+      const averageDischarge = await getAverageDischarge({
+        timeSeriesStarts,
+        stationWeeklyAverageDischarge: weeklyAverageDischarge,
+      });
+
+      // Assert
+      expect(averageDischarge).toBe(130);
+    });
+
+    it('should use week 52 when the time series starts in ISO week 53', async () => {
+      // Arrange
+      const timeSeriesStarts = ['2027-01-02T00:00:00Z'];
+
+      // Act
+      const averageDischarge = await getAverageDischarge({
+        timeSeriesStarts,
+        stationWeeklyAverageDischarge: weeklyAverageDischarge,
+      });
+
+      // Assert
+      expect(averageDischarge).toBe(520);
+    });
+
+    it('should return an average of 0 as 0, not as missing', async () => {
+      // Arrange
+      const stationWeeklyAverageDischarge = weeklyAverageDischarge.map(
+        (entry) => ({ ...entry, average_discharge: 0 }),
+      );
+
+      // Act
+      const averageDischarge = await getAverageDischarge({
+        timeSeriesStarts: ['2026-03-24T00:00:00Z'],
+        stationWeeklyAverageDischarge,
+      });
+
+      // Assert
+      expect(averageDischarge).toBe(0);
+    });
+
+    it('should return null when the station has no weekly averages', async () => {
+      // Act
+      const averageDischarge = await getAverageDischarge({
+        timeSeriesStarts: ['2026-03-24T00:00:00Z'],
+        stationWeeklyAverageDischarge: [],
+      });
+
+      // Assert
+      expect(averageDischarge).toBeNull();
     });
   });
 });
