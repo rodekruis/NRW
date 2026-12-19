@@ -175,8 +175,8 @@ describe('EventFloodsDetailsService', () => {
             { label: AlertClassificationLevel.medium, threshold: 5 },
             { label: AlertClassificationLevel.high, threshold: 10 },
           ],
-          probabilityClassLevels: [],
           triggerAlertClass: null,
+          triggerProbabilityThreshold: null,
           triggerLeadTimeDuration: null,
         },
       ]);
@@ -377,8 +377,8 @@ describe('EventFloodsDetailsService', () => {
           severityClassLevels: [
             { label: AlertClassificationLevel.low, threshold: 2 },
           ],
-          probabilityClassLevels: [],
           triggerAlertClass: null,
+          triggerProbabilityThreshold: null,
           triggerLeadTimeDuration: null,
         },
       ]);
@@ -445,8 +445,8 @@ describe('EventFloodsDetailsService', () => {
             { label: AlertClassificationLevel.low, threshold: 2 },
             { label: AlertClassificationLevel.high, threshold: 5 },
           ],
-          probabilityClassLevels: [],
           triggerAlertClass: null,
+          triggerProbabilityThreshold: null,
           triggerLeadTimeDuration: null,
         },
       ]);
@@ -578,8 +578,8 @@ describe('EventFloodsDetailsService', () => {
             { label: AlertClassificationLevel.low, threshold: 2 },
             { label: AlertClassificationLevel.high, threshold: 10 },
           ],
-          probabilityClassLevels: [],
           triggerAlertClass: null,
+          triggerProbabilityThreshold: null,
           triggerLeadTimeDuration: null,
         },
       ]);

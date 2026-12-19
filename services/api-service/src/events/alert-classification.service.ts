@@ -14,51 +14,21 @@ import {
   HazardType,
 } from '@api-service/src/shared-enums';
 
-type AlertClassMatrix = Record<
-  AlertClassificationLevel,
-  Record<AlertClassificationLevel, AlertClass>
->;
-
-const { singleThreshold, low, medium, high } = AlertClassificationLevel;
-
 const ALERT_CLASS_ORDER: Record<AlertClass, number> = {
   [AlertClass.low]: 1,
   [AlertClass.medium]: 2,
   [AlertClass.high]: 3,
 };
 
-// This matrix determines how severityClass and probabilityClass are combined into alertClass.
-// - When one dimension is 'singleThreshold' the other dimension passes through directly, so matrix[singleThreshold][x] = x and matrix[x][singleThreshold] = x.
-// - The inner 3x3 cells (low/medium/high × low/medium/high) follow a standard risk matrix (UNDRR/WMO),
-// but are currently unused: all configs use 'singleThreshold' for at least one dimension.
-//
-// NOTE: 'singleThreshold' is used when a dimension (severity or probability) has only one threshold level,
-// meaning that dimension does not differentiate between alert classes.
-const ALERT_CLASS_MATRIX: AlertClassMatrix = {
-  [singleThreshold]: {
-    [singleThreshold]: AlertClass.high, // when both dimensions are 'singleThreshold', we classify as 'high' for now
-    [low]: AlertClass.low,
-    [medium]: AlertClass.medium,
-    [high]: AlertClass.high,
-  },
-  [low]: {
-    [singleThreshold]: AlertClass.low,
-    [low]: AlertClass.low,
-    [medium]: AlertClass.low,
-    [high]: AlertClass.medium,
-  },
-  [medium]: {
-    [singleThreshold]: AlertClass.medium,
-    [low]: AlertClass.low,
-    [medium]: AlertClass.medium,
-    [high]: AlertClass.high,
-  },
-  [high]: {
-    [singleThreshold]: AlertClass.high,
-    [low]: AlertClass.medium,
-    [medium]: AlertClass.high,
-    [high]: AlertClass.high,
-  },
+const ALERT_CLASS_BY_SEVERITY_LEVEL: Record<
+  AlertClassificationLevel,
+  AlertClass
+> = {
+  // A single severity level does not differentiate between alert classes, so it gives 'high' for now
+  [AlertClassificationLevel.singleThreshold]: AlertClass.high,
+  [AlertClassificationLevel.low]: AlertClass.low,
+  [AlertClassificationLevel.medium]: AlertClass.medium,
+  [AlertClassificationLevel.high]: AlertClass.high,
 };
 
 interface TimeIntervalGroup {
@@ -115,9 +85,6 @@ export class AlertClassificationService {
     const sortedSeverityLevels = this.sortByThresholdDescending(
       config.severityClassLevels,
     );
-    const sortedProbabilityLevels = this.sortByThresholdDescending(
-      config.probabilityClassLevels,
-    );
 
     let earliestStart: Date | undefined;
     let latestEnd: Date | undefined;
@@ -126,7 +93,6 @@ export class AlertClassificationService {
       const alertClassForTimeInterval = this.computeAlertClassForTimeInterval({
         group,
         sortedSeverityLevels,
-        sortedProbabilityLevels,
       });
       alertClassPerTimeInterval.set(group.start, alertClassForTimeInterval);
 
@@ -156,8 +122,9 @@ export class AlertClassificationService {
     });
 
     const trigger = this.computeTrigger({
-      alertClass,
-      reachesPeakAlertClassAt,
+      timeIntervalGroups,
+      alertClassPerTimeInterval,
+      sortedSeverityLevels,
       issuedAt,
       config,
     });
@@ -207,69 +174,22 @@ export class AlertClassificationService {
     );
   }
 
-  // Steps down through every severity class from the median's, and takes the highest alert class found.
-  // A lower threshold is exceeded by at least as many runs, so a lower severity class can have a higher
-  // probability class, and with that a higher alert class. Taking the highest guarantees that a forecast
-  // in which every run is equal or higher never gets a lower alert class.
+  // The alert class is based on severity only: the highest severity level the median reaches.
+  // This is the same as requiring at least half of the runs to reach the level. Probability only plays a role in the trigger.
   private computeAlertClassForTimeInterval({
     group,
     sortedSeverityLevels,
-    sortedProbabilityLevels,
   }: {
     group: TimeIntervalGroup;
     sortedSeverityLevels: ClassLevelDto[];
-    sortedProbabilityLevels: ClassLevelDto[];
   }): AlertClass | null {
-    const severityLevelsAtOrBelowMedian = sortedSeverityLevels.filter(
+    const highestSeverityLevelReached = sortedSeverityLevels.find(
       (level) => group.medianValue >= level.threshold,
     );
-    const alertClassPerSeverityLevel = severityLevelsAtOrBelowMedian.map(
-      (severityLevel) =>
-        this.computeAlertClassForSeverityLevel({
-          severityLevel,
-          runValues: group.ensembleRunValues,
-          sortedProbabilityLevels,
-        }),
-    );
-    return this.getHighestAlertClass(alertClassPerSeverityLevel);
-  }
-
-  private computeAlertClassForSeverityLevel({
-    severityLevel,
-    runValues,
-    sortedProbabilityLevels,
-  }: {
-    severityLevel: ClassLevelDto;
-    runValues: number[];
-    sortedProbabilityLevels: ClassLevelDto[];
-  }): AlertClass | null {
-    const probability = this.computeProbability({
-      runValues,
-      severityThreshold: severityLevel.threshold,
-    });
-    const probabilityClass = this.classifyValue({
-      value: probability,
-      sortedLevelsDescending: sortedProbabilityLevels,
-    });
-    if (!probabilityClass) {
+    if (!highestSeverityLevelReached) {
       return null;
     }
-    return ALERT_CLASS_MATRIX[severityLevel.label]?.[probabilityClass] ?? null;
-  }
-
-  private classifyValue({
-    value,
-    sortedLevelsDescending,
-  }: {
-    value: number;
-    sortedLevelsDescending: ClassLevelDto[];
-  }): AlertClassificationLevel | null {
-    for (const level of sortedLevelsDescending) {
-      if (value >= level.threshold) {
-        return level.label;
-      }
-    }
-    return null;
+    return ALERT_CLASS_BY_SEVERITY_LEVEL[highestSeverityLevelReached.label];
   }
 
   private computeProbability({
@@ -287,9 +207,8 @@ export class AlertClassificationService {
   }
 
   // Only used by EventFloodsDetailsService, but lives here so the probability it exposes
-  // cannot drift from classification semantics: % of runs exceeding the severity-class
-  // threshold resolved from the median, not the median value itself.
-  // When a lower severity class sets the alert class, this still uses the median's class.
+  // cannot drift from classification semantics: % of runs exceeding the threshold of the
+  // severity level the median reaches, which is also the level that sets the alert class.
   public computeExceedanceProbability({
     medianValue,
     runValues,
@@ -360,30 +279,36 @@ export class AlertClassificationService {
   }
 
   private computeTrigger({
-    alertClass,
-    reachesPeakAlertClassAt,
+    timeIntervalGroups,
+    alertClassPerTimeInterval,
+    sortedSeverityLevels,
     issuedAt,
     config,
   }: {
-    alertClass: AlertClass | null;
-    reachesPeakAlertClassAt: Date;
+    timeIntervalGroups: TimeIntervalGroup[];
+    alertClassPerTimeInterval: Map<string, AlertClass | null>;
+    sortedSeverityLevels: ClassLevelDto[];
     issuedAt: Date;
     config: AlertConfigResponseDto;
   }): boolean {
-    if (!config.triggerAlertClass || alertClass === null) {
+    if (!config.triggerAlertClass) {
       return false;
     }
 
-    const alertClassOrder = ALERT_CLASS_ORDER[alertClass];
-    const triggerOrder = ALERT_CLASS_ORDER[config.triggerAlertClass];
-
-    if (alertClassOrder < triggerOrder) {
+    const reachesTriggerAt = this.computeReachesTriggerAt({
+      timeIntervalGroups,
+      alertClassPerTimeInterval,
+      sortedSeverityLevels,
+      triggerAlertClass: config.triggerAlertClass,
+      triggerProbabilityThreshold: config.triggerProbabilityThreshold ?? null,
+    });
+    if (!reachesTriggerAt) {
       return false;
     }
 
     if (config.triggerLeadTimeDuration) {
       return this.isWithinTriggerLeadTimeWindow({
-        reachesPeakAlertClassAt,
+        reachesTriggerAt,
         issuedAt,
         triggerLeadTimeDuration: config.triggerLeadTimeDuration,
         hazardType: config.hazardType,
@@ -393,17 +318,67 @@ export class AlertClassificationService {
     return true;
   }
 
+  // The earliest time interval that reaches the trigger alert class and, if the trigger has a probability
+  // condition (e.g. from the EAP), in which enough runs reach the lowest severity level of that alert class.
+  private computeReachesTriggerAt({
+    timeIntervalGroups,
+    alertClassPerTimeInterval,
+    sortedSeverityLevels,
+    triggerAlertClass,
+    triggerProbabilityThreshold,
+  }: {
+    timeIntervalGroups: TimeIntervalGroup[];
+    alertClassPerTimeInterval: Map<string, AlertClass | null>;
+    sortedSeverityLevels: ClassLevelDto[];
+    triggerAlertClass: AlertClass;
+    triggerProbabilityThreshold: number | null;
+  }): Date | null {
+    const triggerOrder = ALERT_CLASS_ORDER[triggerAlertClass];
+    const triggerSeverityLevel = sortedSeverityLevels.findLast(
+      (level) =>
+        ALERT_CLASS_ORDER[ALERT_CLASS_BY_SEVERITY_LEVEL[level.label]] >=
+        triggerOrder,
+    );
+    if (!triggerSeverityLevel) {
+      return null;
+    }
+
+    let earliest: Date | null = null;
+    for (const group of timeIntervalGroups) {
+      const alertClass = alertClassPerTimeInterval.get(group.start) ?? null;
+      if (alertClass === null || ALERT_CLASS_ORDER[alertClass] < triggerOrder) {
+        continue;
+      }
+
+      if (triggerProbabilityThreshold !== null) {
+        const probability = this.computeProbability({
+          runValues: group.ensembleRunValues,
+          severityThreshold: triggerSeverityLevel.threshold,
+        });
+        if (probability < triggerProbabilityThreshold) {
+          continue;
+        }
+      }
+
+      const start = new Date(group.start);
+      if (!earliest || start < earliest) {
+        earliest = start;
+      }
+    }
+    return earliest;
+  }
+
   // Only the forecast at the exact trigger lead time gives a trigger, so that the lead time the user sees matches the EAP.
   // The window spans one forecast interval before the trigger lead time (e.g. more than 6 and at most 7 days ahead for daily floods with P7D;
-  // more than 66 and at most 72 hours ahead for 6-hourly tropical cyclones with P3D), so a steadily approaching peak falls in it in exactly one forecast.
-  // Peaks first forecast closer than the window never trigger.
+  // more than 66 and at most 72 hours ahead for 6-hourly tropical cyclones with P3D), so a steadily approaching trigger falls in it in exactly one forecast.
+  // Triggers first forecast closer than the window never trigger.
   private isWithinTriggerLeadTimeWindow({
-    reachesPeakAlertClassAt,
+    reachesTriggerAt,
     issuedAt,
     triggerLeadTimeDuration,
     hazardType,
   }: {
-    reachesPeakAlertClassAt: Date;
+    reachesTriggerAt: Date;
     issuedAt: Date;
     triggerLeadTimeDuration: string;
     hazardType: HazardType;
@@ -417,8 +392,8 @@ export class AlertClassificationService {
       getForecastIntervalHours(hazardType),
     );
     return (
-      isAfter(reachesPeakAlertClassAt, windowStart) &&
-      !isAfter(reachesPeakAlertClassAt, windowEnd)
+      isAfter(reachesTriggerAt, windowStart) &&
+      !isAfter(reachesTriggerAt, windowEnd)
     );
   }
 

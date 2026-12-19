@@ -39,8 +39,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
     const viewTimestamp = '2026-03-25T00:00:00Z';
     const laterViewTimestamp = '2026-03-27T00:00:00Z';
 
-    // median=2 → severity 'medium' (≥2), runs all exceed 2 → prob=1.0 → 'single'
-    // matrix[medium][single] = 'medium', below triggerAlertClass 'high' → trigger false
+    // median=2 → severity 'medium' (≥2) → alertClass 'medium', below triggerAlertClass 'high' → trigger false
     const alertA = buildAlert({
       eventName: 'station-A',
       severity: buildSeverityData({
@@ -51,8 +50,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
       }),
     });
 
-    // Same station, upgraded severity: median=25 → severity 'high', prob=1.0 → 'single'
-    // matrix[high][single] = 'high', but reached closer than the trigger lead time P5D of issuedAt → trigger false
+    // Same station, upgraded severity: median=25 → severity 'high' → alertClass 'high', but reached closer than the trigger lead time P5D of issuedAt → trigger false
     const alertAUpgraded = buildAlert({
       eventName: 'station-A',
       severity: buildSeverityData({
@@ -63,8 +61,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
       }),
     });
 
-    // Different station: median=10 → severity 'high', prob=1.0 → 'single'
-    // matrix[high][single] = 'high', but reached closer than the trigger lead time P5D of issuedAt → trigger false
+    // Different station: median=10 → severity 'high' → alertClass 'high', but reached closer than the trigger lead time P5D of issuedAt → trigger false
     const alertB = buildAlert({
       eventName: 'station-B',
       severity: buildSeverityData({

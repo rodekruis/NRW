@@ -3,9 +3,12 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsEnum,
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -67,23 +70,23 @@ export class AlertConfigCreateDto {
   @Type(() => ClassLevelDto)
   public readonly severityClassLevels: ClassLevelDto[];
 
-  @ApiProperty({
-    type: [ClassLevelDto],
-    example: [
-      { label: AlertClassificationLevel.low, threshold: 0.5 },
-      { label: AlertClassificationLevel.medium, threshold: 0.65 },
-      { label: AlertClassificationLevel.high, threshold: 0.85 },
-    ],
-  })
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => ClassLevelDto)
-  public readonly probabilityClassLevels: ClassLevelDto[];
-
   @ApiPropertyOptional({ example: AlertClass.high })
   @IsOptional()
   @IsString()
   public readonly triggerAlertClass?: AlertClass | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 0.75,
+    description:
+      'Share of ensemble runs (0 to 1) that must reach the lowest severity level of the trigger alert class. Null when the trigger has no probability condition.',
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  public readonly triggerProbabilityThreshold?: number | null;
 
   @ApiPropertyOptional({ example: 'P7D' })
   @IsOptional()

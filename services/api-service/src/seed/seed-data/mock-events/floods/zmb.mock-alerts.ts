@@ -26,7 +26,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
         200: 791.31,
         500: 886.92,
       },
-      // Forecast range dips well below RP10, so only part of the runs exceed it → 'low' (see mock-flood-alerts.spec.ts)
+      // Median between RP2 and RP5 → 'low' (see mock-flood-alerts.spec.ts)
       exposure: {
         adminAreas: [
           {
@@ -166,7 +166,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1323',
-            medianDischarge: 508.05,
+            medianDischarge: 340,
             onset: { startDay: 4, dischargeBeforeStart: 205.34 },
           }),
         ],
@@ -198,8 +198,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
         200: 5206.64,
         500: 5803.78,
       },
-      // Forecast range dips below RP10, so only part of the runs exceed it → 'medium' on the first days,
-      // 'low' later as the range widens (see mock-flood-alerts.spec.ts)
+      // Median between RP5 and RP10 → 'medium' (see mock-flood-alerts.spec.ts)
       exposure: {
         adminAreas: [
           {
@@ -603,10 +602,8 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G1361',
-            medianDischarge: 3413.59,
+            medianDischarge: 2980,
             onset: { startDay: 2, dischargeBeforeStart: 1556.53 },
-            // Slightly narrower than default, to keep the last day above ZMB's minimum exceedance probability
-            rangeScale: 0.9,
           }),
         ],
         rasters: [
@@ -1585,7 +1582,7 @@ export function buildZambiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             medianDischarge: 361.78,
             // Starts at exactly the ZMB trigger lead time (P7D), so that it triggers
             onset: { startDay: 7, dischargeBeforeStart: 132.82 },
-            // Narrower than default, to stay above ZMB's high exceedance probability (80%)
+            // Narrower than default, so that at least 80% of the runs reach RP10, as the ZMB trigger requires
             rangeScale: 0.5,
           }),
         ],

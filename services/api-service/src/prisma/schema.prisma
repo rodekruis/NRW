@@ -357,8 +357,8 @@ model AlertConfig {
   temporalExtents           Json
   severityClassLevels       Json
   // TODO: the classification fields below are currently duplicated per row (they are hazard-type-level, not per-station). Handle differently later.
-  probabilityClassLevels    Json
   triggerAlertClass         AlertClass?
+  triggerProbabilityThreshold Float?
   triggerLeadTimeDuration   String?
 
   @@index([countryCodeIso3])

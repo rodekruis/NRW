@@ -31,8 +31,8 @@ import { ForecastSource, HazardType } from '@api-service/src/shared-enums';
 //   Start day varies per event, e.g. ongoing from day 0 (ETH Adaitu) or starting late (UGA Manafwa at Butaleja).
 // - 'receding': peaks on its first alert day and declines through the lower return periods until the alert ends (UGA Mayanja).
 // - 'rising': crosses several return periods before peaking, then recedes (ETH Tendaho).
-// - Exceedance probability below 100%, from a forecast range that dips below the threshold (e.g. ZMB Kelongwa, Senanga).
-//   Use rangeScale to narrow the range where an event must stay above the country's minimum probability (e.g. ETH).
+// - Exceedance probability below 100%, from a forecast range that dips below the threshold. The alert class follows the median only,
+//   but the trigger requires the country's trigger probability: use rangeScale to narrow the range where an event must trigger (e.g. ZMB ChungaRanch).
 // The resulting alert class and alert days per flood event are pinned in ./floods/mock-flood-alerts.spec.ts.
 
 // TODO: move the mock data to a code-free format (e.g. JSON per event, possibly in the seed-data repo,

@@ -6,7 +6,7 @@ import { MWI_CHIKWAWA_FLOOD_DEPTH_BASE64 } from '@api-service/src/seed/seed-data
 import { LayerName } from '@api-service/src/shared-enums';
 
 export function buildMalawiFloodAlerts(issuedAt: Date): MockFloodAlert[] {
-  // NOTE: MWI currently has single threshold for both severity and probability, and therefore only 'high' alert-class is possible. Therefore only 1 event is mocked here.
+  // NOTE: MWI currently has a single severity threshold, and therefore only 'high' alert-class is possible. Therefore only 1 event is mocked here.
   return [
     {
       eventName: 'Chikwawa',

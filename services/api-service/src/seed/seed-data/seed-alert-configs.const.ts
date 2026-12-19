@@ -16,8 +16,8 @@ export interface SeedAlertConfig {
   readonly spatialExtentPlaceCodes: string[];
   readonly temporalExtents: Record<string, string[] | number[]>[];
   readonly severityClassLevels: ClassLevel[];
-  readonly probabilityClassLevels: ClassLevel[];
   readonly triggerAlertClass: AlertClass | null;
+  readonly triggerProbabilityThreshold: number | null;
   readonly triggerLeadTimeDuration: string | null;
 }
 
@@ -37,14 +37,14 @@ export const FLOOD_LEAD_TIME_SPECTRUM = [
 
 interface FloodClassificationConfig {
   readonly severityClassLevels: ClassLevel[];
-  readonly probabilityClassLevels: ClassLevel[];
   readonly triggerAlertClass: AlertClass;
+  readonly triggerProbabilityThreshold: number;
   readonly triggerLeadTimeDuration: string;
 }
 
 const { singleThreshold, low, medium, high } = AlertClassificationLevel;
 
-// All configs use 'single' for at least one dimension (severity or probability).
+// The alert class follows the severity level the median reaches. The probability threshold is a trigger condition only, from the EAP.
 export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
   string,
   FloodClassificationConfig
@@ -55,14 +55,14 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
       { label: medium, threshold: 2 },
       { label: high, threshold: 5 },
     ],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.6,
     triggerLeadTimeDuration: 'P5D',
   },
   KEN: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0.85 }],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.85,
     triggerLeadTimeDuration: 'P7D',
   },
   ETH: {
@@ -71,30 +71,31 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
       { label: medium, threshold: 5 },
       { label: high, threshold: 10 },
     ],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0.75 }],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.75,
     triggerLeadTimeDuration: 'P7D',
   },
+  // The former probability classes (60, 70, 80% of runs at RP10) were replaced by severity classes (AB#41119)
   ZMB: {
-    severityClassLevels: [{ label: singleThreshold, threshold: 10 }],
-    probabilityClassLevels: [
-      { label: low, threshold: 0.6 },
-      { label: medium, threshold: 0.7 },
-      { label: high, threshold: 0.8 },
+    severityClassLevels: [
+      { label: low, threshold: 2 },
+      { label: medium, threshold: 5 },
+      { label: high, threshold: 10 },
     ],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.8,
     triggerLeadTimeDuration: 'P7D',
   },
   MWI: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0.6 }],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.6,
     triggerLeadTimeDuration: 'P6D',
   },
   PHL: {
     severityClassLevels: [{ label: singleThreshold, threshold: 5 }],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0.8 }],
     triggerAlertClass: AlertClass.high,
+    triggerProbabilityThreshold: 0.8,
     triggerLeadTimeDuration: 'P3D',
   },
 };
@@ -104,10 +105,6 @@ export const FLOOD_CLASSIFICATION_BY_COUNTRY: Record<
 
 const DROUGHT_SEVERITY_CLASS_LEVELS: ClassLevel[] = [
   { label: singleThreshold, threshold: 0.2 },
-];
-
-const DROUGHT_PROBABILITY_CLASS_LEVELS: ClassLevel[] = [
-  { label: singleThreshold, threshold: 0 },
 ];
 
 function createDroughtAlertConfig({
@@ -128,8 +125,8 @@ function createDroughtAlertConfig({
     spatialExtentPlaceCodes: placeCodes,
     temporalExtents: seasons,
     severityClassLevels: DROUGHT_SEVERITY_CLASS_LEVELS,
-    probabilityClassLevels: DROUGHT_PROBABILITY_CLASS_LEVELS,
     triggerAlertClass: null,
+    triggerProbabilityThreshold: null,
     triggerLeadTimeDuration: null,
   };
 }
@@ -495,7 +492,6 @@ const TROPICAL_CYCLONE_LEAD_TIME_SPECTRUM = Array.from(
 
 interface TropicalCycloneClassificationConfig {
   readonly severityClassLevels: ClassLevel[];
-  readonly probabilityClassLevels: ClassLevel[];
   readonly triggerAlertClass: AlertClass | null;
   readonly triggerLeadTimeDuration: string | null;
 }
@@ -509,7 +505,6 @@ const TROPICAL_CYCLONE_CLASSIFICATION_BY_COUNTRY: Record<
       { label: low, threshold: 33 },
       { label: high, threshold: 43 },
     ],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: 'P3D',
   },
@@ -526,8 +521,8 @@ export const SEED_TROPICAL_CYCLONE_ALERT_CONFIGS: SeedAlertConfig[] =
         { 'lead-time-spectrum': TROPICAL_CYCLONE_LEAD_TIME_SPECTRUM },
       ],
       severityClassLevels: config.severityClassLevels,
-      probabilityClassLevels: config.probabilityClassLevels,
       triggerAlertClass: config.triggerAlertClass,
+      triggerProbabilityThreshold: null,
       triggerLeadTimeDuration: config.triggerLeadTimeDuration,
     }),
   );
@@ -546,7 +541,6 @@ const COMPOUND_FLOODS_LEAD_TIME_SPECTRUM = [
 
 interface CompoundFloodClassificationConfig {
   readonly severityClassLevels: ClassLevel[];
-  readonly probabilityClassLevels: ClassLevel[];
   readonly triggerAlertClass: AlertClass | null;
   readonly triggerLeadTimeDuration: string | null;
 }
@@ -561,7 +555,6 @@ const COMPOUND_FLOODS_CLASSIFICATION_BY_COUNTRY: Record<
       { label: medium, threshold: 2 },
       { label: high, threshold: 5 },
     ],
-    probabilityClassLevels: [{ label: singleThreshold, threshold: 0 }],
     triggerAlertClass: AlertClass.high,
     triggerLeadTimeDuration: null,
   },
@@ -661,8 +654,8 @@ export const SEED_COMPOUND_FLOODS_ALERT_CONFIGS: SeedAlertConfig[] =
             { 'lead-time-spectrum': COMPOUND_FLOODS_LEAD_TIME_SPECTRUM },
           ],
           severityClassLevels: config.severityClassLevels,
-          probabilityClassLevels: config.probabilityClassLevels,
           triggerAlertClass: config.triggerAlertClass,
+          triggerProbabilityThreshold: null,
           triggerLeadTimeDuration: config.triggerLeadTimeDuration,
         }),
       ),

@@ -119,7 +119,7 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             geoFeatureId: 'G1053',
             // Ongoing: above its return period from day 0
             medianDischarge: 329.84,
-            // Narrower than default, to stay above ETH's minimum exceedance probability on all alert days
+            // Narrower than default, so that at least 75% of the runs stay above the threshold on all alert days
             rangeScale: 0.4,
           }),
         ],
@@ -241,7 +241,7 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
               { day: 6, median: 620.44 },
               { day: 7, median: 418.38 },
             ],
-            // Narrower than default, to stay above ETH's minimum exceedance probability on all alert days
+            // Narrower than default, so that at least 75% of the runs stay above the thresholds on all alert days
             rangeScale: 0.35,
           }),
         ],
@@ -317,7 +317,7 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             issuedAt,
             geoFeatureId: 'G4965',
             // Near the top of the narrow 10-year band (168.85-182.81),
-            // so that with a narrower range day 7 stays above ETH's minimum exceedance probability
+            // so that with a narrower range at least 75% of the runs reach it on day 7, as the ETH trigger requires
             medianDischarge: 180.78,
             // Starts at exactly the ETH trigger lead time (P7D), so that it triggers
             onset: { startDay: 7, dischargeBeforeStart: 111.3 },
@@ -414,7 +414,7 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
             issuedAt,
             geoFeatureId: 'G1603',
             // Near the top of the narrow 10-year band (1425.68-1540.02),
-            // so that with a narrower range all days stay above ETH's minimum exceedance probability
+            // so that with a narrower range at least 75% of the runs stay above it on all days
             medianDischarge: 1526.58,
             // Reaches 'high' 6 days ahead, just closer than the ETH trigger lead time (P7D), so that it does not trigger
             onset: { startDay: 6, dischargeBeforeStart: 947.09 },
