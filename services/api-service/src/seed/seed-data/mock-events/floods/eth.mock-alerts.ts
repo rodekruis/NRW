@@ -316,11 +316,19 @@ export function buildEthiopiaFloodAlerts(issuedAt: Date): MockFloodAlert[] {
           buildBasicGlofasStationGeoFeature({
             issuedAt,
             geoFeatureId: 'G4965',
-            // Near the top of the narrow 10-year band (168.85-182.81),
-            // so that with a narrower range day 7 stays above ETH's minimum exceedance probability
-            medianDischarge: 180.78,
-            // Starts at exactly the ETH trigger lead time (P7D), so that it triggers
-            onset: { startDay: 7, dischargeBeforeStart: 111.3 },
+            // Scenario 'rising': starts low on day 4 and only reaches 'high' at exactly the ETH trigger lead time (P7D),
+            // so that it triggers days after it starts. Day 7 is near the top of the narrow 10-year band (168.85-182.81).
+            waterDischarge: [
+              { day: 0, median: 100 },
+              { day: 1, median: 105 },
+              { day: 2, median: 110 },
+              { day: 3, median: 117 },
+              { day: 4, median: 143 },
+              { day: 5, median: 162 },
+              { day: 6, median: 162 },
+              { day: 7, median: 180.78 },
+            ],
+            // Narrower than default, to stay above ETH's minimum exceedance probability on all alert days
             rangeScale: 0.2,
           }),
         ],

@@ -30,7 +30,8 @@ import { ForecastSource, HazardType } from '@api-service/src/shared-enums';
 // - 'peak' (default): rises to the event's return period on its start day, peaks the next day, then recedes slightly.
 //   Start day varies per event, e.g. ongoing from day 0 (ETH Adaitu) or starting late (UGA Manafwa at Butaleja).
 // - 'receding': peaks on its first alert day and declines through the lower return periods until the alert ends (UGA Mayanja).
-// - 'rising': crosses several return periods before peaking, then recedes (ETH Tendaho).
+// - 'rising': crosses several return periods before peaking, then recedes (ETH Tendaho),
+//   or only reaches the trigger alert class days after it starts (ETH Nr. ADDIS ZEMEN).
 // - Exceedance probability below 100%, from a forecast range that dips below the threshold (e.g. ZMB Kelongwa, Senanga).
 //   Use rangeScale to narrow the range where an event must stay above the country's minimum probability (e.g. ETH).
 // The resulting alert class and alert days per flood event are pinned in ./floods/mock-flood-alerts.spec.ts.
