@@ -186,7 +186,7 @@ export class TeamsNotificationsService {
   private buildFacts(event: EventResponseDto): TeamsFact[] {
     return [
       { title: 'Alert class', value: event.alertClass },
-      { title: 'Trigger', value: event.trigger ? 'Yes' : 'No' },
+      { title: 'Trigger', value: event.reachesTriggerAt ? 'Yes' : 'No' },
       { title: 'Status', value: event.eventStatus },
       { title: 'Start', value: event.startAt },
       { title: 'First issued', value: event.firstIssuedAt },

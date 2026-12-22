@@ -48,11 +48,12 @@ export const singleEvent = {
   viewTime,
   event: {
     eventName: 'Chikwawa',
-    heading: 'Flood - Chikwawa - 28 Sep 2026',
-    chips: ['High', 'Imminent', 'Trigger reached'],
+    heading: 'Flood - Chikwawa',
+    chips: ['High', 'Starts: 28 Sep 2026', 'Trigger: 28 Sep 2026'],
     start: 'In 6 days, 28 Sep 2026',
-    timestamps: 'Event created: 22 Sep 2026, Last updated: 22 Sep 2026',
-    advisory: 'Trigger - activate EAP',
+    trigger: 'In 6 days, 28 Sep 2026',
+    timestamps: 'First detected on: 22 Sep 2026, Updated on: 22 Sep 2026',
+    advisory: 'Trigger threshold met - follow agreed protocol',
     riverDischarge: {
       returnPeriod: '20 year return period',
       stationCode: 'G5694',
@@ -107,17 +108,20 @@ export const multipleEvents = {
   viewTime,
   // In display order: by start date.
   events: [
-    { eventName: 'Mitano (84267)', chips: ['Low', 'Imminent'] },
+    { eventName: 'Mitano (84267)', chips: ['Low', 'Starts: 23 Sep 2026'] },
     {
       eventName: 'Mpologoma at Budumba (82217)',
-      chips: ['Medium', 'Imminent'],
+      chips: ['Medium', 'Starts: 25 Sep 2026'],
     },
     {
       eventName: 'Mayanja (83218)',
-      chips: ['High', 'Imminent', 'Trigger reached'],
+      chips: ['High', 'Starts: 27 Sep 2026', 'Trigger: 27 Sep 2026'],
     },
     // High, but beyond the trigger lead time, so it does not trigger.
-    { eventName: 'Manafwa at Butaleja (82212)', chips: ['High', 'Imminent'] },
+    {
+      eventName: 'Manafwa at Butaleja (82212)',
+      chips: ['High', 'Starts: 28 Sep 2026'],
+    },
   ],
 } satisfies Scenario & Record<string, unknown>;
 

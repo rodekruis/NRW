@@ -25,7 +25,7 @@ function buildClassificationResult(
     alertClass: AlertClass.high,
     startAt: new Date('2026-04-01T00:00:00Z'),
     endAt: new Date('2026-04-02T00:00:00Z'),
-    reachesPeakAlertClassAt: new Date('2026-04-01T00:00:00Z'),
+    reachesTriggerAlertClassAt: new Date('2026-04-01T00:00:00Z'),
     trigger: true,
     ...overrides,
   };
@@ -125,13 +125,12 @@ describe('AlertToEventService', () => {
         hazardType: forecast.hazardType,
         forecastSources: forecast.forecastSources,
         alertClass: AlertClass.high,
-        trigger: true,
         centroid: {
           latitude: alert.centroid.latitude,
           longitude: alert.centroid.longitude,
         },
         startAt: classification.startAt,
-        reachesPeakAlertClassAt: classification.reachesPeakAlertClassAt,
+        reachesTriggerAt: classification.reachesTriggerAlertClassAt,
         endAt: classification.endAt,
         firstIssuedAt: forecast.issuedAt,
         lastUpdatedAt: forecast.issuedAt,
@@ -208,10 +207,9 @@ describe('AlertToEventService', () => {
         hazardType: HazardType.floods,
         forecastSources: [ForecastSource.glofasRiverDischarge],
         alertClass: AlertClass.medium,
-        trigger: false,
         centroid: { latitude: 0.35, longitude: 32.6 },
         startAt: new Date('2026-04-03T00:00:00Z'),
-        reachesPeakAlertClassAt: new Date('2026-04-03T00:00:00Z'),
+        reachesTriggerAt: null,
         endAt: new Date('2026-04-04T00:00:00Z'),
         firstIssuedAt: new Date('2026-03-28T00:00:00Z'),
         lastUpdatedAt: new Date('2026-03-28T00:00:00Z'),
@@ -247,9 +245,8 @@ describe('AlertToEventService', () => {
             ForecastSource.glofasRiverDischarge,
           ],
           alertClass: AlertClass.high,
-          trigger: true,
           startAt: new Date('2026-04-08T00:00:00Z'),
-          reachesPeakAlertClassAt: classification.reachesPeakAlertClassAt,
+          reachesTriggerAt: classification.reachesTriggerAlertClassAt,
           endAt: classification.endAt,
           lastUpdatedAt: expect.any(Date),
         },
@@ -282,10 +279,9 @@ describe('AlertToEventService', () => {
         hazardType: HazardType.floods,
         forecastSources: [ForecastSource.glofasRiverDischarge],
         alertClass: AlertClass.medium,
-        trigger: false,
         centroid: { latitude: 0.35, longitude: 32.6 },
         startAt: new Date('2026-04-01T00:00:00Z'),
-        reachesPeakAlertClassAt: new Date('2026-04-01T00:00:00Z'),
+        reachesTriggerAt: null,
         endAt: new Date('2026-04-04T00:00:00Z'),
         firstIssuedAt: new Date('2026-03-28T00:00:00Z'),
         lastUpdatedAt: new Date('2026-04-01T00:00:00Z'),
@@ -324,31 +320,13 @@ describe('AlertToEventService', () => {
       });
     });
 
-    it('should keep the trigger of an existing event when the latest alert does not trigger', async () => {
+    it('should not set reachesTriggerAt on a new event when the alert does not trigger', async () => {
       // Arrange
       classificationService.classifyAlert.mockResolvedValue(
         buildClassificationResult({ trigger: false }),
       );
-      const existingEvent = {
-        id: 42,
-        created: new Date(),
-        updated: new Date(),
-        countryCodeIso3: 'ETH',
-        eventName: 'station-A',
-        hazardType: HazardType.floods,
-        forecastSources: [ForecastSource.glofasRiverDischarge],
-        alertClass: AlertClass.high,
-        trigger: true,
-        centroid: { latitude: 0.35, longitude: 32.6 },
-        startAt: new Date('2026-04-01T00:00:00Z'),
-        reachesPeakAlertClassAt: new Date('2026-04-01T00:00:00Z'),
-        endAt: new Date('2026-04-02T00:00:00Z'),
-        firstIssuedAt: new Date('2026-03-25T00:00:00Z'),
-        lastUpdatedAt: new Date('2026-03-29T00:00:00Z'),
-        closedAt: null,
-      };
-      repository.getOpenEventByName.mockResolvedValue(existingEvent);
-      repository.getAlertHistoryForEvent.mockResolvedValue([]);
+      repository.getOpenEventByName.mockResolvedValue(null);
+      repository.createEvent.mockResolvedValue({ id: 99 } as Event);
 
       // Act
       await service.matchAndStore({
@@ -357,10 +335,126 @@ describe('AlertToEventService', () => {
       });
 
       // Assert
-      expect(repository.updateEvent).toHaveBeenCalledWith({
-        id: 42,
-        data: expect.objectContaining({ trigger: true }),
-      });
+      expect(repository.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ reachesTriggerAt: null }),
+      );
     });
+
+    // The forecast is issued 2026-03-30
+    it.each([
+      {
+        situation:
+          'the event has no trigger and the latest alert does not trigger',
+        existingReachesTriggerAt: null,
+        latestAlert: {
+          trigger: false,
+          reachesTriggerAlertClassAt: '2026-04-05T00:00:00Z',
+        },
+        expected: null,
+      },
+      {
+        situation: 'the event has no trigger and the latest alert triggers',
+        existingReachesTriggerAt: null,
+        latestAlert: {
+          trigger: true,
+          reachesTriggerAlertClassAt: '2026-04-06T00:00:00Z',
+        },
+        expected: '2026-04-06T00:00:00Z',
+      },
+      {
+        situation:
+          'the trigger is not reached yet and the latest alert moves it later',
+        existingReachesTriggerAt: '2026-04-02T00:00:00Z',
+        latestAlert: {
+          trigger: false,
+          reachesTriggerAlertClassAt: '2026-04-03T00:00:00Z',
+        },
+        expected: '2026-04-03T00:00:00Z',
+      },
+      {
+        situation:
+          'the trigger is not reached yet and the latest alert moves it earlier, closer than the trigger lead time',
+        existingReachesTriggerAt: '2026-04-02T00:00:00Z',
+        latestAlert: {
+          trigger: false,
+          reachesTriggerAlertClassAt: '2026-04-01T00:00:00Z',
+        },
+        expected: '2026-04-01T00:00:00Z',
+      },
+      {
+        situation:
+          'the trigger is not reached yet and the latest alert drops below the trigger alert class',
+        existingReachesTriggerAt: '2026-04-02T00:00:00Z',
+        latestAlert: { trigger: false, reachesTriggerAlertClassAt: null },
+        expected: '2026-04-02T00:00:00Z',
+      },
+      {
+        situation: 'the trigger is reached exactly when the forecast is issued',
+        existingReachesTriggerAt: '2026-03-30T00:00:00Z',
+        latestAlert: {
+          trigger: false,
+          reachesTriggerAlertClassAt: '2026-03-31T00:00:00Z',
+        },
+        expected: '2026-03-30T00:00:00Z',
+      },
+      {
+        situation: 'the trigger is reached before the forecast is issued',
+        existingReachesTriggerAt: '2026-03-29T00:00:00Z',
+        latestAlert: {
+          trigger: false,
+          reachesTriggerAlertClassAt: '2026-03-30T00:00:00Z',
+        },
+        expected: '2026-03-29T00:00:00Z',
+      },
+    ])(
+      'should set reachesTriggerAt to $expected when $situation',
+      async ({ existingReachesTriggerAt, latestAlert, expected }) => {
+        // Arrange
+        classificationService.classifyAlert.mockResolvedValue(
+          buildClassificationResult({
+            trigger: latestAlert.trigger,
+            reachesTriggerAlertClassAt:
+              latestAlert.reachesTriggerAlertClassAt === null
+                ? null
+                : new Date(latestAlert.reachesTriggerAlertClassAt),
+          }),
+        );
+        repository.getOpenEventByName.mockResolvedValue({
+          id: 42,
+          created: new Date(),
+          updated: new Date(),
+          countryCodeIso3: 'ETH',
+          eventName: 'station-A',
+          hazardType: HazardType.floods,
+          forecastSources: [ForecastSource.glofasRiverDischarge],
+          alertClass: AlertClass.high,
+          centroid: { latitude: 0.35, longitude: 32.6 },
+          startAt: new Date('2026-04-01T00:00:00Z'),
+          reachesTriggerAt:
+            existingReachesTriggerAt === null
+              ? null
+              : new Date(existingReachesTriggerAt),
+          endAt: new Date('2026-04-02T00:00:00Z'),
+          firstIssuedAt: new Date('2026-03-25T00:00:00Z'),
+          lastUpdatedAt: new Date('2026-03-29T00:00:00Z'),
+          closedAt: null,
+        });
+        repository.getAlertHistoryForEvent.mockResolvedValue([]);
+
+        // Act
+        await service.matchAndStore({
+          alert: buildAlert(),
+          forecast: buildForecastMetadata(),
+        });
+
+        // Assert
+        expect(repository.updateEvent).toHaveBeenCalledWith({
+          id: 42,
+          data: expect.objectContaining({
+            reachesTriggerAt: expected === null ? null : new Date(expected),
+          }),
+        });
+      },
+    );
   });
 });

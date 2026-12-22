@@ -157,10 +157,9 @@ model Event {
   hazardType                HazardType
   forecastSources           ForecastSource[]
   alertClass                AlertClass
-  trigger                   Boolean
   centroid                  Json // { latitude, longitude } in EPSG:4326
   startAt                   DateTime
-  reachesPeakAlertClassAt   DateTime
+  reachesTriggerAt          DateTime? // Only set for events with a trigger
   endAt                     DateTime
   firstIssuedAt             DateTime
   lastUpdatedAt             DateTime

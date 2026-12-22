@@ -40,7 +40,7 @@ export class EventsPanel {
     return this.page.getByRole('button', { name: /^All events/ });
   }
 
-  /** A card is named by its header: chips, hazard, event name and date. */
+  /** A card is named by its header: chips (incl. dates), hazard and event name. */
   eventCard(eventName: string): Locator {
     return this.page.getByRole('article', { name: eventName });
   }

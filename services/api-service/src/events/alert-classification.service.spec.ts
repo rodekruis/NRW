@@ -204,7 +204,7 @@ describe('AlertClassificationService', () => {
         expect(result.alertClass).toBe(AlertClassificationLevel.high);
         expect(result.startAt).toEqual(new Date('2026-04-01T00:00:00Z'));
         expect(result.endAt).toEqual(new Date('2026-04-05T00:00:00Z'));
-        expect(result.reachesPeakAlertClassAt).toEqual(
+        expect(result.reachesTriggerAlertClassAt).toEqual(
           new Date('2026-04-03T00:00:00Z'),
         );
       });
@@ -245,39 +245,39 @@ describe('AlertClassificationService', () => {
       });
 
       describe('trigger', () => {
-        // Trigger lead time window for daily floods with P7D: 6 days < peak - issuedAt <= 7 days
+        // Trigger lead time window for daily floods with P7D: 6 days < reachesTriggerAlertClassAt - issuedAt <= 7 days
         it.each([
           {
             leadTime: 'exactly the trigger lead time',
-            peakAt: '2026-04-06T00:00:00Z',
+            triggerAlertClassAt: '2026-04-06T00:00:00Z',
             expected: true,
           },
           {
             leadTime:
               'within one forecast interval before the trigger lead time',
-            peakAt: '2026-04-05T12:00:00Z',
+            triggerAlertClassAt: '2026-04-05T12:00:00Z',
             expected: true,
           },
           {
             leadTime: 'one forecast interval before the trigger lead time',
-            peakAt: '2026-04-05T00:00:00Z',
+            triggerAlertClassAt: '2026-04-05T00:00:00Z',
             expected: false,
           },
           {
             leadTime: 'too short',
-            peakAt: '2026-04-01T00:00:00Z',
+            triggerAlertClassAt: '2026-04-01T00:00:00Z',
             expected: false,
           },
           {
             leadTime: 'too long',
-            peakAt: '2026-04-07T00:00:00Z',
+            triggerAlertClassAt: '2026-04-07T00:00:00Z',
             expected: false,
           },
         ])(
           'should be $expected when high alertClass is reached at $leadTime',
-          async ({ peakAt, expected }) => {
+          async ({ triggerAlertClassAt, expected }) => {
             // Arrange
-            const start = new Date(peakAt);
+            const start = new Date(triggerAlertClassAt);
             const alert = buildAlert({
               severity: buildSeverityData({
                 start,
@@ -298,9 +298,53 @@ describe('AlertClassificationService', () => {
 
             // Assert
             expect(result.alertClass).toBe(AlertClassificationLevel.high);
+            expect(result.reachesTriggerAlertClassAt).toEqual(start);
             expect(result.trigger).toBe(expected);
           },
         );
+
+        it('should use when the trigger alert class is reached, not the peak alert class', async () => {
+          // Arrange
+          jest.spyOn(alertConfigsService, 'getAlertConfigs').mockResolvedValue([
+            {
+              ...testFloodConfig,
+              triggerAlertClass: AlertClass.medium,
+            } as AlertConfigResponseDto,
+          ]);
+          const alert = buildAlert({
+            severity: [
+              // 'medium' at exactly the trigger lead time
+              ...buildSeverityData({
+                start: new Date('2026-04-06T00:00:00Z'),
+                end: new Date('2026-04-07T00:00:00Z'),
+                medianValue: 2,
+                runValues: [2, 2, 2],
+              }),
+              // 'high' only beyond the trigger lead time
+              ...buildSeverityData({
+                start: new Date('2026-04-07T00:00:00Z'),
+                end: new Date('2026-04-08T00:00:00Z'),
+                medianValue: 25,
+                runValues: [25, 25, 25],
+              }),
+            ],
+          });
+
+          // Act
+          const result = await service.classifyAlert(
+            toClassificationInput({
+              alert,
+              issuedAt: new Date('2026-03-30T00:00:00Z'),
+            }),
+          );
+
+          // Assert
+          expect(result.alertClass).toBe(AlertClassificationLevel.high);
+          expect(result.reachesTriggerAlertClassAt).toEqual(
+            new Date('2026-04-06T00:00:00Z'),
+          );
+          expect(result.trigger).toBe(true);
+        });
 
         it('should be false when alertClass is below trigger threshold', async () => {
           const alert = buildAlert({
@@ -316,6 +360,7 @@ describe('AlertClassificationService', () => {
             toClassificationInput({ alert }),
           );
           expect(result.alertClass).toBe(AlertClassificationLevel.medium);
+          expect(result.reachesTriggerAlertClassAt).toBeNull();
           expect(result.trigger).toBe(false);
         });
       });
@@ -374,6 +419,7 @@ describe('AlertClassificationService', () => {
           toClassificationInput({ alert, hazardType: HazardType.drought }),
         );
         expect(result.alertClass).toBe(AlertClassificationLevel.high);
+        expect(result.reachesTriggerAlertClassAt).toBeNull();
         expect(result.trigger).toBe(false);
       });
     });
