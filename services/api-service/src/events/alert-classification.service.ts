@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { isAfter, subHours } from 'date-fns';
+import { isAfter, isBefore, subHours } from 'date-fns';
 
 import { AlertConfigsService } from '@api-service/src/alert-configs/alert-configs.service';
 import { AlertConfigResponseDto } from '@api-service/src/alert-configs/dto/alert-config-response.dto';
@@ -149,15 +149,13 @@ export class AlertClassificationService {
       alertClassPerTimeInterval.values(),
     );
 
-    const reachesPeakAlertClassAt = this.computeReachesPeakAlertClassAt({
+    const reachesTriggerAlertClassAt = this.computeReachesTriggerAlertClassAt({
       alertClassPerTimeInterval,
-      overallAlertClass: alertClass,
-      fallback: earliestStart!,
+      triggerAlertClass: config.triggerAlertClass ?? null,
     });
 
     const trigger = this.computeTrigger({
-      alertClass,
-      reachesPeakAlertClassAt,
+      reachesTriggerAlertClassAt,
       issuedAt,
       config,
     });
@@ -168,7 +166,7 @@ export class AlertClassificationService {
       alertClass,
       startAt: earliestStart!,
       endAt: latestEnd!,
-      reachesPeakAlertClassAt,
+      reachesTriggerAlertClassAt,
       trigger,
     };
   }
@@ -334,56 +332,47 @@ export class AlertClassificationService {
     return highestAlertClass;
   }
 
-  private computeReachesPeakAlertClassAt({
+  private computeReachesTriggerAlertClassAt({
     alertClassPerTimeInterval,
-    overallAlertClass,
-    fallback,
+    triggerAlertClass,
   }: {
     alertClassPerTimeInterval: Map<string, AlertClass | null>;
-    overallAlertClass: AlertClass | null;
-    fallback: Date;
-  }): Date {
-    if (overallAlertClass === null) {
-      return fallback;
+    triggerAlertClass: AlertClass | null;
+  }): Date | null {
+    if (!triggerAlertClass) {
+      return null;
     }
 
-    let earliest: Date | undefined;
+    const triggerOrder = ALERT_CLASS_ORDER[triggerAlertClass];
+    let earliest: Date | null = null;
     for (const [timeIntervalStart, alertClass] of alertClassPerTimeInterval) {
-      if (alertClass === overallAlertClass) {
-        const date = new Date(timeIntervalStart);
-        if (!earliest || date < earliest) {
-          earliest = date;
-        }
+      if (alertClass === null || ALERT_CLASS_ORDER[alertClass] < triggerOrder) {
+        continue;
+      }
+      const date = new Date(timeIntervalStart);
+      if (!earliest || isBefore(date, earliest)) {
+        earliest = date;
       }
     }
-    return earliest ?? fallback;
+    return earliest;
   }
 
   private computeTrigger({
-    alertClass,
-    reachesPeakAlertClassAt,
+    reachesTriggerAlertClassAt,
     issuedAt,
     config,
   }: {
-    alertClass: AlertClass | null;
-    reachesPeakAlertClassAt: Date;
+    reachesTriggerAlertClassAt: Date | null;
     issuedAt: Date;
     config: AlertConfigResponseDto;
   }): boolean {
-    if (!config.triggerAlertClass || alertClass === null) {
-      return false;
-    }
-
-    const alertClassOrder = ALERT_CLASS_ORDER[alertClass];
-    const triggerOrder = ALERT_CLASS_ORDER[config.triggerAlertClass];
-
-    if (alertClassOrder < triggerOrder) {
+    if (!reachesTriggerAlertClassAt) {
       return false;
     }
 
     if (config.triggerLeadTimeDuration) {
       return this.isWithinTriggerLeadTimeWindow({
-        reachesPeakAlertClassAt,
+        reachesTriggerAlertClassAt,
         issuedAt,
         triggerLeadTimeDuration: config.triggerLeadTimeDuration,
         hazardType: config.hazardType,
@@ -395,15 +384,14 @@ export class AlertClassificationService {
 
   // Only the forecast at the exact trigger lead time gives a trigger, so that the lead time the user sees matches the EAP.
   // The window spans one forecast interval before the trigger lead time (e.g. more than 6 and at most 7 days ahead for daily floods with P7D;
-  // more than 66 and at most 72 hours ahead for 6-hourly tropical cyclones with P3D), so a steadily approaching peak falls in it in exactly one forecast.
-  // Peaks first forecast closer than the window never trigger.
+  // more than 66 and at most 72 hours ahead for 6-hourly tropical cyclones with P3D), so a steadily approaching trigger alert class falls in it in exactly one forecast.
   private isWithinTriggerLeadTimeWindow({
-    reachesPeakAlertClassAt,
+    reachesTriggerAlertClassAt,
     issuedAt,
     triggerLeadTimeDuration,
     hazardType,
   }: {
-    reachesPeakAlertClassAt: Date;
+    reachesTriggerAlertClassAt: Date;
     issuedAt: Date;
     triggerLeadTimeDuration: string;
     hazardType: HazardType;
@@ -417,8 +405,8 @@ export class AlertClassificationService {
       getForecastIntervalHours(hazardType),
     );
     return (
-      isAfter(reachesPeakAlertClassAt, windowStart) &&
-      !isAfter(reachesPeakAlertClassAt, windowEnd)
+      isAfter(reachesTriggerAlertClassAt, windowStart) &&
+      !isAfter(reachesTriggerAlertClassAt, windowEnd)
     );
   }
 

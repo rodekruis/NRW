@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Event } from '@prisma/client';
-import { max } from 'date-fns';
+import { isAfter, max } from 'date-fns';
 
 import { AlertCreateDto } from '@api-service/src/alerts/dto/alert-create.dto';
 import { AlertClassificationService } from '@api-service/src/events/alert-classification.service';
@@ -86,13 +86,14 @@ export class AlertToEventService {
       hazardType: forecast.hazardType,
       forecastSources: forecast.forecastSources,
       alertClass: classification.alertClass!,
-      trigger: classification.trigger,
       centroid: {
         latitude: alert.centroid.latitude,
         longitude: alert.centroid.longitude,
       },
       startAt: classification.startAt,
-      reachesPeakAlertClassAt: classification.reachesPeakAlertClassAt,
+      reachesTriggerAt: classification.trigger
+        ? classification.reachesTriggerAlertClassAt
+        : null,
       endAt: this.resolveEndAt({ classification, forecast }),
       firstIssuedAt: forecast.issuedAt,
       lastUpdatedAt: forecast.issuedAt,
@@ -104,7 +105,7 @@ export class AlertToEventService {
     latestAlert,
     forecast,
   }: {
-    existingEvent: Pick<Event, 'id' | 'firstIssuedAt' | 'trigger'>;
+    existingEvent: Pick<Event, 'id' | 'firstIssuedAt' | 'reachesTriggerAt'>;
     latestAlert: ClassificationResult;
     forecast: ForecastMetadata;
   }): Promise<void> {
@@ -119,14 +120,40 @@ export class AlertToEventService {
       data: {
         forecastSources: forecast.forecastSources,
         alertClass: latestAlert.alertClass!,
-        // Once given, the trigger stays until the event closes, as only the forecast at the exact trigger lead time gives a trigger
-        trigger: existingEvent.trigger || latestAlert.trigger,
         startAt,
-        reachesPeakAlertClassAt: latestAlert.reachesPeakAlertClassAt,
+        reachesTriggerAt: this.resolveReachesTriggerAt({
+          existingReachesTriggerAt: existingEvent.reachesTriggerAt,
+          latestAlert,
+          latestIssuedAt: forecast.issuedAt,
+        }),
         endAt: this.resolveEndAt({ classification: latestAlert, forecast }),
         lastUpdatedAt: forecast.issuedAt,
       },
     });
+  }
+
+  // Once given, the trigger stays until the event closes, as only the forecast at the exact trigger lead time gives a trigger.
+  // Until it is reached, its date follows the latest forecast, like startAt; a forecast below the trigger alert class keeps the last date.
+  private resolveReachesTriggerAt({
+    existingReachesTriggerAt,
+    latestAlert,
+    latestIssuedAt,
+  }: {
+    existingReachesTriggerAt: Date | null;
+    latestAlert: ClassificationResult;
+    latestIssuedAt: Date;
+  }): Date | null {
+    if (existingReachesTriggerAt === null) {
+      return latestAlert.trigger
+        ? latestAlert.reachesTriggerAlertClassAt
+        : null;
+    }
+
+    if (!isAfter(existingReachesTriggerAt, latestIssuedAt)) {
+      return existingReachesTriggerAt;
+    }
+
+    return latestAlert.reachesTriggerAlertClassAt ?? existingReachesTriggerAt;
   }
 
   // An event stays visible at least until its forecast is stale, as a newer forecast may still extend it.

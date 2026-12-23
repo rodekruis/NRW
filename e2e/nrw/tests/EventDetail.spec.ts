@@ -6,6 +6,7 @@ const {
   heading,
   chips,
   start,
+  trigger,
   timestamps,
   advisory,
   exposedAdminAreas,
@@ -40,9 +41,7 @@ test('shows the exposed admin areas', async ({ nrwPage }) => {
   await expect(nrwPage.exposedAdminAreas.backButton).toHaveCount(0);
 });
 
-test('shows the chips and the event name with its start date', async ({
-  nrwPage,
-}) => {
+test('shows the chips and the event name', async ({ nrwPage }) => {
   // Arrange
   const eventCard = nrwPage.eventsPanel.eventCard(eventName);
 
@@ -53,11 +52,16 @@ test('shows the chips and the event name with its start date', async ({
   await expect(eventCard.getByRole('heading', { name: heading })).toBeVisible();
 });
 
-test('shows when the event starts and when it was created and updated', async ({
+test('shows when the event starts, reaches its trigger and was created and updated', async ({
   nrwPage,
 }) => {
   // Assert
-  await expect(nrwPage.eventDetail.root).toContainText(`Starts:${start}`);
+  await expect(nrwPage.eventDetail.root).toContainText(
+    `Forecasted to start:${start}`,
+  );
+  await expect(nrwPage.eventDetail.root).toContainText(
+    `Reaches trigger threshold:${trigger}`,
+  );
   await expect(nrwPage.eventDetail.root).toContainText(timestamps);
 });
 

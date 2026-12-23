@@ -141,9 +141,8 @@ export class EventsRepository {
       Event,
       | 'forecastSources'
       | 'alertClass'
-      | 'trigger'
       | 'startAt'
-      | 'reachesPeakAlertClassAt'
+      | 'reachesTriggerAt'
       | 'endAt'
       | 'lastUpdatedAt'
     >;

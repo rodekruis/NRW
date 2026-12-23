@@ -33,17 +33,20 @@ export class EventResponseDto {
   @ApiProperty({ enum: AlertClass })
   public readonly alertClass: AlertClass;
 
-  @ApiProperty()
-  public readonly trigger: boolean;
-
   @ApiProperty({ type: Object, example: { latitude: 0.35, longitude: 32.6 } })
   public readonly centroid: { latitude: number; longitude: number };
 
   @ApiProperty({ example: '2026-03-20T23:59:59Z' })
   public readonly startAt: string;
 
-  @ApiProperty({ example: '2026-03-20T23:59:59Z' })
-  public readonly reachesPeakAlertClassAt: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-03-20T00:00:00Z',
+    description:
+      'When the event reaches the trigger alert class. Only set for events with a trigger: once given, the trigger stays until the event closes. Until it is reached, it follows the latest forecast.',
+  })
+  public readonly reachesTriggerAt: string | null;
 
   @ApiProperty({
     example: '2026-03-20T23:59:59Z',

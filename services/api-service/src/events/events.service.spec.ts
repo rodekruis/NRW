@@ -29,10 +29,9 @@ function buildEvent(overrides: Partial<Event> = {}): Event {
     hazardType: HazardType.floods,
     forecastSources: [ForecastSource.glofasRiverDischarge],
     alertClass: AlertClass.medium,
-    trigger: false,
     centroid: { latitude: 0.35, longitude: 32.6 },
     startAt: new Date('2026-03-25T00:00:00Z'),
-    reachesPeakAlertClassAt: new Date('2026-03-25T12:00:00Z'),
+    reachesTriggerAt: new Date('2026-03-25T12:00:00Z'),
     endAt: new Date('2026-03-26T00:00:00Z'),
     firstIssuedAt: new Date('2026-03-23T12:00:00Z'),
     lastUpdatedAt: new Date('2026-03-23T12:00:00Z'),
@@ -106,9 +105,7 @@ describe('EventsService', () => {
       });
 
       expect(result[0].startAt).toBe('2026-03-25T00:00:00.000Z');
-      expect(result[0].reachesPeakAlertClassAt).toBe(
-        '2026-03-25T12:00:00.000Z',
-      );
+      expect(result[0].reachesTriggerAt).toBe('2026-03-25T12:00:00.000Z');
       expect(result[0].endAt).toBe('2026-03-26T00:00:00.000Z');
       expect(result[0].firstIssuedAt).toBe('2026-03-23T12:00:00.000Z');
       expect(result[0].lastUpdatedAt).toBe('2026-03-23T12:00:00.000Z');

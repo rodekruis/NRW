@@ -96,7 +96,7 @@ const EXPECTED_CLASSIFICATION_PER_EVENT: Record<
   'Nr. ADDIS ZEMEN': {
     alertClass: high,
     trigger: true,
-    alertClassPerDay: { 7: high },
+    alertClassPerDay: { 4: low, 5: medium, 6: medium, 7: high },
   },
   Gambella: {
     alertClass: high,

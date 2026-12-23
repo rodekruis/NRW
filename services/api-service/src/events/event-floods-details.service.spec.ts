@@ -23,10 +23,9 @@ function buildEvent(overrides: Partial<Event> = {}): Event {
     hazardType: HazardType.floods,
     forecastSources: ['glofasRiverDischarge'],
     alertClass: AlertClass.medium,
-    trigger: false,
     centroid: { latitude: 0.35, longitude: 32.6 },
     startAt: new Date('2026-03-25T00:00:00Z'),
-    reachesPeakAlertClassAt: new Date('2026-03-25T00:00:00Z'),
+    reachesTriggerAt: null,
     endAt: new Date('2026-03-26T00:00:00Z'),
     firstIssuedAt: new Date('2026-03-23T12:00:00Z'),
     lastUpdatedAt: new Date('2026-03-23T12:00:00Z'),
@@ -80,11 +79,7 @@ describe('EventFloodsDetailsService', () => {
     });
 
     it('should derive current, peakDay, peakValue, returnPeriod, probability, stationName and returnPeriodThresholds', async () => {
-      // reachesPeakAlertClassAt is intentionally NOT the peakDay to pin that returnPeriod
-      // and probability are evaluated at peakDay.
-      const event = buildEvent({
-        reachesPeakAlertClassAt: new Date('2026-03-24T00:00:00Z'),
-      });
+      const event = buildEvent();
       repository.getGeoFeatureExposureForLatestAlerts.mockResolvedValue(
         new Map([
           [

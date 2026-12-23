@@ -97,7 +97,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
       hazardType: HazardType.floods,
       forecastSources: [{ name: ForecastSource.glofasRiverDischarge }],
       alertClass: AlertClass.medium,
-      trigger: false,
+      reachesTriggerAt: null,
       firstIssuedAt: '2026-03-23T12:00:00.000Z',
       lastUpdatedAt: '2026-03-23T12:00:00.000Z',
       startAt: '2026-03-25T00:00:00.000Z',
@@ -136,7 +136,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
     expect(response.body[0]).toMatchObject({
       eventName: 'station-A',
       alertClass: AlertClass.high,
-      trigger: false,
+      reachesTriggerAt: null,
       firstIssuedAt: '2026-03-23T12:00:00.000Z',
       lastUpdatedAt: '2026-03-24T12:00:00.000Z',
       eventStatus: EventStatus.ongoing,
@@ -673,6 +673,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
   describe('trigger across forecasts', () => {
     const eventName = 'station-trigger';
     const floodDay = new Date('2026-04-06T00:00:00Z');
+    const floodDayIso = floodDay.toISOString();
     const highReturnPeriod = 10;
     const mediumReturnPeriod = 2;
 
@@ -702,7 +703,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
 
     async function getEvent(timestamp: string): Promise<{
       alertClass: AlertClass;
-      trigger: boolean;
+      reachesTriggerAt: string | null;
     }> {
       const response = await getActiveEvents({
         accessToken,
@@ -731,10 +732,10 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
       });
 
       // Assert
-      expect(eventAtTriggerForecast.trigger).toBe(true);
+      expect(eventAtTriggerForecast.reachesTriggerAt).toBe(floodDayIso);
       expect(await getEvent(nextForecastIssuedAt)).toMatchObject({
         alertClass: AlertClass.high,
-        trigger: true,
+        reachesTriggerAt: floodDayIso,
       });
     });
 
@@ -755,10 +756,10 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
       });
 
       // Assert
-      expect(eventAtTooEarlyForecast.trigger).toBe(false);
+      expect(eventAtTooEarlyForecast.reachesTriggerAt).toBeNull();
       expect(await getEvent(tooLateForecastIssuedAt)).toMatchObject({
         alertClass: AlertClass.high,
-        trigger: false,
+        reachesTriggerAt: null,
       });
     });
 
@@ -780,7 +781,7 @@ describe('GET /events - lifecycle across multiple forecasts', () => {
       // Assert
       expect(await getEvent(droppedForecastIssuedAt)).toMatchObject({
         alertClass: AlertClass.medium,
-        trigger: true,
+        reachesTriggerAt: floodDayIso,
       });
     });
   });

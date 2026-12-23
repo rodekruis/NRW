@@ -5,6 +5,6 @@ export interface ClassificationResult {
   readonly alertClass: AlertClass | null;
   readonly startAt: Date;
   readonly endAt: Date;
-  readonly reachesPeakAlertClassAt: Date;
+  readonly reachesTriggerAlertClassAt: Date | null;
   readonly trigger: boolean;
 }

@@ -2782,9 +2782,6 @@
               "high"
             ]
           },
-          "trigger": {
-            "type": "boolean"
-          },
           "centroid": {
             "type": "object",
             "example": {
@@ -2796,9 +2793,11 @@
             "type": "string",
             "example": "2026-03-20T23:59:59Z"
           },
-          "reachesPeakAlertClassAt": {
+          "reachesTriggerAt": {
             "type": "string",
-            "example": "2026-03-20T23:59:59Z"
+            "nullable": true,
+            "example": "2026-03-20T00:00:00Z",
+            "description": "When the event reaches the trigger alert class. Only set for events with a trigger: once given, the trigger stays until the event closes. Until it is reached, it follows the latest forecast."
           },
           "endAt": {
             "type": "string",
@@ -2853,10 +2852,9 @@
           "hazardType",
           "forecastSources",
           "alertClass",
-          "trigger",
           "centroid",
           "startAt",
-          "reachesPeakAlertClassAt",
+          "reachesTriggerAt",
           "endAt",
           "firstIssuedAt",
           "lastUpdatedAt",
