@@ -35,14 +35,13 @@ separately (see the [root README](../README.md)):
    npm run setup:e2e:frontend          # one-time: clone go-web-app + create .env from sample
    ```
 
-   Fill in the secrets in `go-web-app/app/.env`:
-   - `FONTAWESOME_API_KEY` — required for `pnpm install`
+   Fill in `go-web-app/packages/nrw/.env`:
    - `APP_MAPBOX_ACCESS_TOKEN` — required for the map to render
-   - `APP_NRW_STANDALONE` - make sure this stays on `true`
    - `APP_ENVIRONMENT` - set to `testing` to match the reference screenshots
      from CI (the environment banner text is part of the screenshots)
 
-   Then install and serve:
+   Then install and serve. `pnpm install` needs `FONTAWESOME_API_KEY` in your
+   shell environment:
 
    ```sh
    npm run install:e2e:frontend        # installs go-web-app dependencies
