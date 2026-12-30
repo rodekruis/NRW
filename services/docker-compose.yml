@@ -32,6 +32,9 @@ services:
     build:
       context: api-service
       target: production
+      # Written by .github/workflows/cache_api-service_docker_layers.yml. Docker ignores it outside of GitHub Actions
+      cache_from:
+        - type=gha,scope=api-service
     init: true
     env_file: .env
     environment:

@@ -114,9 +114,23 @@ jobs:
         run: |
           cp services/.env.example services/.env
 
+      # Docker needs these to read layers from the GitHub Actions cache. Only actions can see them, not `run`-steps
+      - name: Get access to the GitHub Actions cache
+        id: actions-cache
+        uses: actions/github-script@v9
+        with:
+          script: |
+            core.setSecret(process.env.ACTIONS_RUNTIME_TOKEN);
+            core.setOutput('token', process.env.ACTIONS_RUNTIME_TOKEN);
+            core.setOutput('url', process.env.ACTIONS_RESULTS_URL);
+
       # Start the services in the background, so the frontend build and the
       # Playwright install can run meanwhile. "Wait for the services" collects the result.
       - name: Start Services with Docker (in background)
+        env:
+          ACTIONS_CACHE_SERVICE_V2: true
+          ACTIONS_RESULTS_URL: ${{ steps.actions-cache.outputs.url }}
+          ACTIONS_RUNTIME_TOKEN: ${{ steps.actions-cache.outputs.token }}
         run: |
           (npm run start:services:ci:production > services-start-logs.txt 2>&1; echo $? > services-start-exit-code.txt) &
 
