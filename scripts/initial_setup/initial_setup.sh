@@ -132,7 +132,7 @@ print_header "Frontend"
 cd go-web-app
 git submodule update --init --remote
 pnpm install
-cp app/sample.env app/.env
+cp packages/nrw/sample.env packages/nrw/.env
 cd "${TARGET_DIR}"
 
 print_header "Pipelines"

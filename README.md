@@ -56,7 +56,7 @@ After the backend is running, seed it with base data and (optionally) mock event
 
 #### Frontend (`go-web-app` repository)
 
-In the `go-web-app` repository, follow [the instructions from that repository](https://github.com/rodekruis/go-web-app/tree/nrw-develop#local-development) on how to install dependencies and start the frontend.
+In the `go-web-app` repository, follow [the instructions from that repository](https://github.com/rodekruis/go-web-app/blob/nrw-develop/packages/nrw/README.md#getting-started) on how to install dependencies and start the frontend.
 
 #### End-to-end tests (`e2e`)
 
