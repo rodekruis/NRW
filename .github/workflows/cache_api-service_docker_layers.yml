@@ -1,0 +1,39 @@
+# See: https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions
+
+# Pull requests can only read caches from `main` (and their own), so the layers are cached here.
+# The e2e tests read them via `cache_from` in services/docker-compose.yml
+
+name: 'Cache: API-service Docker layers'
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  # To test changes to this workflow
+  pull_request:
+    paths:
+      - '.github/workflows/cache_api-service_docker_layers.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the production image and cache its layers
+        uses: docker/build-push-action@v7
+        with:
+          context: services/api-service
+          target: production
+          outputs: type=cacheonly
+          cache-from: type=gha,scope=api-service
+          cache-to: type=gha,scope=api-service,mode=max
