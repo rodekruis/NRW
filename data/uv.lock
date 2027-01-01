@@ -1327,7 +1327,7 @@ requires-dist = [
     { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "rasterio" },
-    { name = "rasterstats", specifier = ">=0.20.0" },
+    { name = "rasterstats", specifier = ">=0.23.0" },
     { name = "requests" },
     { name = "scipy" },
     { name = "shapely" },
@@ -1657,7 +1657,7 @@ wheels = [
 
 [[package]]
 name = "rasterstats"
-version = "0.21.0"
+version = "0.23.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "affine" },
@@ -1669,9 +1669,9 @@ dependencies = [
     { name = "shapely" },
     { name = "simplejson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3e/5d/52d2c6985c6ff3cefdd31876bd3e6e8ac09a5fc6d52703ed4dfa3b228062/rasterstats-0.21.0.tar.gz", hash = "sha256:2b955f6775b7f641c8094d00bc4381492184ba162b5dba1baa69df8db98efa5f", size = 76836, upload-time = "2026-05-23T20:54:18.914Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/96/98/9514f9681e46af539116a35d2dea35669d247431016833aead6c3811e438/rasterstats-0.23.0.tar.gz", hash = "sha256:5ac2149c03e173f68efdc4565af2e53b5e9cded058518b5fa42f4deb2c8cfba5", size = 77907, upload-time = "2026-12-05T16:19:03.158Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/05/2e/7c85f00260aa332fbab9caba209290a07be645ee1d5691415ae635a7382a/rasterstats-0.21.0-py3-none-any.whl", hash = "sha256:6157d8bd1cc2fe3b3714abfa53b6a18c299efa7f70e8d9af71d3ef0408ac5c5d", size = 19132, upload-time = "2026-05-23T20:54:17.277Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/13/fbfa6cb6a9cf67054a60e45402bdba0739025dcadb84f16c19ce5541c61e/rasterstats-0.23.0-py3-none-any.whl", hash = "sha256:53397f9f3364b7c7a7c4dd7a86cc6146cade914362655ae5d3838a0618407a24", size = 18997, upload-time = "2026-12-05T16:19:01.989Z" },
 ]
 
 [[package]]
