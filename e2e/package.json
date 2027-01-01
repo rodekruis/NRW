@@ -22,7 +22,7 @@
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.x",
     "@typescript-eslint/eslint-plugin": "^8.73.0",
     "@typescript-eslint/parser": "^8.73.0",
@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "dotenv": "18.0.1",
-    "playwright": "^1.65.1"
+    "playwright": "^1.66.1"
   },
   "engines": {
     "node": ">=22",
